@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.5.0 · 2026-12-19
+
+- Added the Android app source and instructions for building a test APK. The app connects to an existing Duet Ledger server over HTTPS on Android 8.0 or later and adapts to the available window width on phones and tablets.
+- Take or select receipt photos through Android. Save CSV and JSON exports, backups and device-local pending records to a location of your choice using Android's file picker.
+- File saving in the Android app requires server version 0.5.0 or later. Existing accounts and transactions stay on the same server, and the storage schema remains at version 8.
+
 ## 0.4.0 · 2026-11-15
 
 - Configure a backup password to encrypt manual, scheduled and pre-restore backups (.zip.age), including their recovery key. New backups restore two-factor authentication without a separate master.key; legacy ZIP/key restoration remains supported. Password changes affect future backups only.
