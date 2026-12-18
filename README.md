@@ -1,6 +1,6 @@
 # 듀엣 가계부 · Duet Ledger
 
-[English](README.en.md) · [매뉴얼](manual/ko/index.md) · [변경 기록](CHANGELOG.md)
+[English](README.en.md) · [매뉴얼](manual/ko/index.md) · [변경 기록](CHANGELOG.md) · [Android 앱](android/README.md)
 
 Docker로 운영하는 개인·공유 가계부입니다. 계정 하나로 여러 가계부를 관리하고, 가계부 전체 또는 필요한 계좌만 공유할 수 있습니다.
 

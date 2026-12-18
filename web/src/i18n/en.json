@@ -716,6 +716,7 @@
   "다시 로그인 필요": "Sign-in required",
   "서버 연결 정상": "Connected to server",
   "서버 연결 확인 중": "Checking connection",
+  "서버 연결 설정": "Server settings",
   "서버 연결 상태": "Server connection",
   "마지막 서버 응답: {0}": "Last server response: {0}",
   "아직 서버 연결을 확인하지 못했어요.": "The server connection has not been confirmed yet.",

@@ -1,4 +1,5 @@
 import type { Account, Transaction, Report, User } from "./api";
+import { saveBlob } from "./downloads";
 import { msg } from "./i18n";
 import { today } from "./dates";
 import { offlineReport } from "./offline-report";
@@ -489,23 +490,15 @@ export function exportPending(rows: Pending[]) {
     result,
     error,
   }));
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "duet-ledger-pending.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  for (const op of rows)
-    if (op.input.photo) {
-      const u = URL.createObjectURL(op.input.photo);
-      const link = document.createElement("a");
-      link.href = u;
-      link.download = op.input.photo.name || "receipt";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(u), 1000);
-    }
+  const files = [
+    saveBlob(
+      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+      "duet-ledger-pending.json",
+    ),
+  ];
+  for (const { input: { photo } } of rows)
+    if (photo) files.push(saveBlob(photo, photo.name || "receipt"));
+  return Promise.all(files);
 }
 const temporary = (error: unknown) =>
   !(error && typeof error === "object" && "status" in error) ||

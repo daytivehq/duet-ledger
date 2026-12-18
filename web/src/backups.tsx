@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { saveBlob } from "./downloads";
 import { api, post, download } from "./api";
 import { msg, intlLocale } from "./i18n";
 import { Modal, Icon, ErrorText, Busy, PasswordInput } from "./ui";
@@ -131,14 +132,7 @@ export function BackupDialog(p: DialogProps) {
         code,
       });
       const bytes = Uint8Array.from(atob(result.key), (c) => c.charCodeAt(0));
-      const url = URL.createObjectURL(
-        new Blob([bytes], { type: "application/octet-stream" }),
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "master.key";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await saveBlob(new Blob([bytes], { type: "application/octet-stream" }), "master.key");
       setPassword("");
       setCode("");
       setKeyForm(false);

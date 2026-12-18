@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Duet Ledger</string>
+    <string name="connect_title">Connect to your ledger</string>
+    <string name="connect_message">Enter the HTTPS address you use to open Duet Ledger in a browser.</string>
+    <string name="server_address">Server address</string>
+    <string name="server_example" translatable="false">https://ledger.example.com</string>
+    <string name="invalid_address">Enter the server address without a path or account details.</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Try again</string>
+    <string name="connection_settings">Server settings</string>
+    <string name="connection_error">Couldn’t open your ledger</string>
+    <string name="connection_error_help">Check your connection and server address, then try again.</string>
+    <string name="privacy_error">The server’s HTTPS connection could not be verified. Check its address and certificate.</string>
+    <string name="switch_server">Connect to a different server?</string>
+    <string name="switch_server_help">Pending transactions stay on this device under the previous address. Reconnect to that address to send them.</string>
+    <string name="photo_title">Add an image</string>
+    <string name="photo_camera">Take a photo</string>
+    <string name="photo_choose">Choose an image</string>
+    <string name="file_unavailable">Couldn’t open the file picker.</string>
+    <string name="file_saved">File saved.</string>
+    <string name="file_save_error">Couldn’t save the file. Try again.</string>
+    <string name="webview_update">Update Android System WebView to save files in the app.</string>
+    <string name="download_update">Update the Duet Ledger server to save files in the app.</string>
+    <string name="external_unavailable">No app can open this link.</string>
+</resources>

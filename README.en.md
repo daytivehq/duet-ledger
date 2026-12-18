@@ -1,6 +1,6 @@
 # Duet Ledger
 
-[한국어](README.md) · [Manual](manual/en/index.md) · [Changelog](CHANGELOG.en.md)
+[한국어](README.md) · [Manual](manual/en/index.md) · [Changelog](CHANGELOG.en.md) · [Android app](android/README.md)
 
 A Docker-based personal and shared finance app. Manage multiple ledgers with one account and share entire ledgers or selected accounts.
 

@@ -1,0 +1,15 @@
+<resources>
+    <color name="surface">#F5F7F1</color>
+    <color name="on_surface">#182820</color>
+    <color name="muted">#52625A</color>
+    <color name="accent">#2C644B</color>
+    <color name="on_accent">#FFFFFF</color>
+    <bool name="light_system_bars">true</bool>
+    <style name="Theme.DuetLedger.Base" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+    </style>
+    <style name="Theme.DuetLedger" parent="Theme.DuetLedger.Base" />
+</resources>

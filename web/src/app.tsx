@@ -1,3 +1,4 @@
+import { androidApp, openAndroidSettings } from "./downloads";
 import { ConnectionStatus } from "./offline-ui";
 import { isWritableAccount } from "./accounts";
 import { useTask } from "./use-task";
@@ -602,6 +603,17 @@ export function Application({
               <button onClick={() => navigate("administration")}>
                 <Icon name="shield" />
                 {msg("관리")}
+              </button>
+            )}
+            {androidApp && (
+              <button
+                onClick={() => {
+                  setUserMenu(false);
+                  openAndroidSettings();
+                }}
+              >
+                <Icon name="settings" />
+                {msg("서버 연결 설정")}
               </button>
             )}
             <a href={manualURL()} target="_blank" rel="noopener noreferrer">

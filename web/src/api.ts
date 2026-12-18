@@ -8,6 +8,7 @@ import {
   suspendOfflineUser,
   setOfflineTransport,
 } from "./offline";
+import { saveResponse } from "./downloads";
 import { msg, getLocale, intlLocale } from "./i18n";
 export type ExchangeRate = { from: string; to: string; rate: string };
 export type User = {
@@ -267,12 +268,7 @@ export async function download(path: string, filename: string) {
     const e = await response.json();
     throw new Error(msg(e.message) || msg("내보내기에 실패했어요."));
   }
-  const url = URL.createObjectURL(await response.blob());
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveResponse(response, filename);
 }
 export { currencyScales } from "./currency-data";
 export function formatMoney(

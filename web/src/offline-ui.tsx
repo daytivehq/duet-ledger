@@ -128,7 +128,10 @@ export function ConnectionStatus({ userId }: { userId: string }) {
             {entries.length > 0 && (
               <button
                 className="secondary-button"
-                onClick={() => exportPending(entries)}
+                onClick={() => {
+                  setError("");
+                  exportPending(entries).catch((e) => setError(e.message));
+                }}
               >
                 {msg("대기 기록 내보내기")}
               </button>
