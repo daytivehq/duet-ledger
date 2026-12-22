@@ -3123,3 +3123,75 @@ body {
 .account-id-controls .secondary-button {
   flex-shrink: 0;
 }
+
+.receipt-ai {
+  display: grid;
+  gap: 10px;
+  margin-block: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.receipt-ai label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.receipt-ai small {
+  line-height: 1.5;
+}
+
+.live-app .receipt-fab {
+  background: var(--paper);
+  border: 1px solid var(--green);
+  color: var(--green);
+}
+.live-app .receipt-fab.stacked {
+  transform: translateY(-60px);
+}
+.receipt-desktop {
+  white-space: nowrap;
+  gap: 6px;
+}
+.scope-controls-row > .receipt-desktop {
+  margin-left: auto;
+}
+.scope-controls-row > .receipt-desktop + .primary-button {
+  margin-left: 0;
+}
+.receipt-preview {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.receipt-preview img {
+  width: 100%;
+  height: clamp(110px, 21vh, 220px);
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.receipt-preview > div, .receipt-saved {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: .86rem;
+}
+.receipt-preview > div {
+  justify-content: space-between;
+}
+.receipt-preview [role=status]:empty {
+  display: none;
+}
+.toast.receipt-saved {
+  pointer-events: auto;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  overflow-wrap: anywhere;
+}
+.receipt-saved button {
+  padding: 6px;
+  color: inherit;
+  text-decoration: underline;
+}

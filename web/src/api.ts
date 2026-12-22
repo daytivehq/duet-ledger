@@ -14,6 +14,8 @@ export type ExchangeRate = { from: string; to: string; rate: string };
 export type User = {
   data_generation?: string;
   api_enabled?: boolean;
+  receipt_preferences?: import("./receipt-ai").ReceiptPreferences;
+  receipt_ai?: import("./receipt-ai").Provider;
   default_account_id?: string;
   exchange_rates?: ExchangeRate[];
   id: string;

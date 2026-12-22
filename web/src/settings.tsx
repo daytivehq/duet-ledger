@@ -1,3 +1,4 @@
+import { ReceiptAISettings, ReceiptSettings } from "./receipt-ai";
 import { OfflineSettings } from "./offline-ui";
 import { isWritableAccount } from "./accounts";
 import { useEffect, useState, type FormEvent } from "react";
@@ -370,6 +371,16 @@ export function SettingsView({
               )}
             </div>
           </section>
+          {user.receipt_ai && user.receipt_preferences && (
+            <ReceiptSettings
+              key={user.receipt_ai}
+              provider={user.receipt_ai}
+              preferences={user.receipt_preferences}
+              accounts={accounts}
+              refresh={refresh}
+              notify={notify}
+            />
+          )}
           <OfflineSettings userId={user.id} />
           <section className="panel" data-settings-scope="browser">
             <div className="setting-group">
@@ -426,7 +437,13 @@ export function SettingsView({
                 </div>
               </div>
             </div>
-            <DisplaySettings userId={user.id} embedded />
+            <DisplaySettings
+              userId={user.id}
+              embedded
+              receiptEnabled={
+                !!user.receipt_ai && !!user.receipt_preferences?.enabled
+              }
+            />
             <AppearanceSettings userId={user.id} embedded />
           </section>
           <section className="panel">
@@ -515,7 +532,10 @@ export function SettingsView({
         </section>
       )}
       {section === "administration" && user.admin && (
-        <AdminAPISettings user={user} refresh={refresh} />
+        <>
+          <AdminAPISettings user={user} refresh={refresh} />
+          <ReceiptAISettings refresh={refresh} />
+        </>
       )}
       {section === "administration" && user.admin && (
         <ServerAppearanceSettings />

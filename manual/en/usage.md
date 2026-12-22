@@ -29,6 +29,13 @@ On mobile, entry, transaction details and management dialogs fill the screen. Us
 
 Close dialogs with Close, Escape or browser Back. Clicking outside does not close them. `Q` opens Quick entry; `/` focuses search. Those two shortcuts are ignored while typing. In quick entry and transaction edits, **Ctrl+Enter** saves the form; Mac also supports Command+Enter. Required-field validation still applies.
 
+### Receipt AI
+
+[Provider examples and receipt analysis guide](receipt-ai.md)
+
+After an administrator connects a provider in **Manage → Receipt AI**, enable **Settings → Receipt processing**. Select **Add receipt** or the mobile camera button to analyze a photo immediately. Quick entry only attaches photos.
+
+
 ## Archive, trash and permanent deletion
 
 Account **archiving** and **deletion** both retain existing records. Archiving prevents new entries. Deletion hides the account and records and stops shared access. Moving an account to the trash now uses Confirm/Cancel without typing its name.

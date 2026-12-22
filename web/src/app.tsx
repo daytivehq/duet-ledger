@@ -34,6 +34,7 @@ import { today, dateRange } from "./dates";
 import { Brand, Icon, Privacy, Empty, ErrorText, type IconName } from "./ui";
 import {
   EntryDialog,
+  photoError,
   LedgerDialog,
   MonthDialog,
   AccountDialog,
@@ -76,7 +77,7 @@ import {
 } from "./dashboard-panels";
 
 type ModalState =
-  | { kind: "entry"; tx?: Transaction; account?: string }
+  | { kind: "entry"; tx?: Transaction; account?: string; receipt?: File }
   | { kind: "account"; account?: Account }
   | { kind: "ledgers" }
   | { kind: "detail"; tx: Transaction }
@@ -141,6 +142,17 @@ export function Application({
   const [pageNumber, setPageNumber] = useState(1);
   const [monthPicker, setMonthPicker] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
+  const receiptInput = useRef<HTMLInputElement>(null);
+  const [recentReceipt, setRecentReceipt] = useState<{
+    id: string;
+    label: string;
+  }>();
+  const receiptAction = useTask();
+  useEffect(() => {
+    if (!recentReceipt) return;
+    const timer = window.setTimeout(() => setRecentReceipt(undefined), 12000);
+    return () => window.clearTimeout(timer);
+  }, [recentReceipt]);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -426,6 +438,17 @@ export function Application({
       setCategoryPopup(true);
     },
   };
+  const showReceipt =
+    !!user.receipt_ai &&
+    user.receipt_preferences?.enabled &&
+    display.receiptButton !== false &&
+    !isSettings &&
+    visibleAccounts.some(isWritableAccount);
+  function openReceipt() {
+    receiptAction.setError("");
+    setRecentReceipt(undefined);
+    receiptInput.current?.click();
+  }
   function openEntry(account?: string) {
     if (!visibleAccounts.some(isWritableAccount)) {
       if (ledger && selectedLedger?.role !== "owner") {
@@ -559,10 +582,22 @@ export function Application({
         {msg("계좌 만들기")}
       </button>
     ) : isSettings || (compactLayout && !display.mobileTopEntry) ? null : (
-      <button className="primary-button" onClick={() => openEntry()}>
-        <Icon name="plus" />
-        {msg("빠른 입력")}
-      </button>
+      <>
+        {showReceipt && !compactLayout && (
+          <button
+            type="button"
+            className="secondary-button receipt-desktop"
+            onClick={openReceipt}
+          >
+            <Icon name="camera" />
+            {msg("영수증 등록")}
+          </button>
+        )}
+        <button className="primary-button" onClick={() => openEntry()}>
+          <Icon name="plus" />
+          {msg("빠른 입력")}
+        </button>
+      </>
     );
   const accountControls = (
     <div className="header-right">
@@ -1307,7 +1342,7 @@ export function Application({
           <footer className="app-footer">
             <span>{msg("기록이 쌓이면, 일상이 보이니까.")}</span>
             <span>
-              Duet Ledger <span className="footer-dot">·</span> 0.5.0
+              Duet Ledger <span className="footer-dot">·</span> 0.7.0
             </span>
           </footer>
         </div>
@@ -1330,6 +1365,46 @@ export function Application({
           </button>
         ))}
       </nav>
+      {showReceipt && (
+        <>
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            ref={receiptInput}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              const error = photoError(file);
+              if (error) {
+                setToast(error);
+                return;
+              }
+              if (!navigator.onLine) {
+                setToast(msg("인터넷 연결 후 다시 분석해 주세요."));
+                return;
+              }
+              setModal({ kind: "entry", receipt: file });
+            }}
+          />
+          {compactLayout && (
+            <button
+              type="button"
+              aria-label={msg("영수증 등록")}
+              className={[
+                "mobile-fab",
+                "receipt-fab",
+                display.mobileFloatingEntry ? "stacked" : "",
+                display.floatingSide === "left" ? "mobile-fab-left" : "",
+              ].join(" ")}
+              onClick={openReceipt}
+            >
+              <Icon name="camera" />
+            </button>
+          )}
+        </>
+      )}
       {!isSettings && display.mobileFloatingEntry && (
         <button
           className={`mobile-fab ${display.floatingSide === "left" ? "mobile-fab-left" : ""}`}
@@ -1362,6 +1437,9 @@ export function Application({
           {...dialogProps}
           transaction={modal.tx}
           accountId={modal.account}
+          accounts={modal.receipt ? visibleAccounts : accounts}
+          receipt={modal.receipt}
+          onAutomaticSave={(id, label) => setRecentReceipt({ id, label })}
         />
       )}
       {modal?.kind === "account" && (
@@ -1426,6 +1504,47 @@ export function Application({
           token={invite}
           close={clearInvite}
         />
+      )}
+      {recentReceipt && !modal && !toast && (
+        <div className="toast visible receipt-saved" role="status">
+          <span>{msg("{0} 저장 완료", [recentReceipt.label])}</span>
+          <button
+            type="button"
+            disabled={receiptAction.busy}
+            onClick={() =>
+              receiptAction.run(async () => {
+                const tx = await api<Transaction>(
+                  "/transactions/" + recentReceipt.id,
+                  {},
+                  true,
+                );
+                if (tx.deleted || !tx.can_edit)
+                  throw new Error(msg("이 작업을 할 권한이 없어요."));
+                setRecentReceipt(undefined);
+                setModal({ kind: "entry", tx });
+              })
+            }
+          >
+            {msg("수정")}
+          </button>
+          <button
+            type="button"
+            disabled={receiptAction.busy}
+            onClick={() =>
+              receiptAction.run(async () => {
+                await post("/transactions/" + recentReceipt.id + "/trash", {
+                  version: 1,
+                });
+                setRecentReceipt(undefined);
+                setToast(msg("기록을 휴지통으로 옮겼어요."));
+                await refresh();
+              })
+            }
+          >
+            {msg("실행 취소")}
+          </button>
+          {receiptAction.error && <span>{receiptAction.error}</span>}
+        </div>
       )}
       {toast && (
         <div className="toast visible" role="status">

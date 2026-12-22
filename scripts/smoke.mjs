@@ -126,6 +126,7 @@ try {
       "usage",
       "appearance",
       "operations",
+      "receipt-ai",
       "api",
       "mcp",
       "troubleshooting",

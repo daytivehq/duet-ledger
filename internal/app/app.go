@@ -19,7 +19,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const Version = "0.5.0"
+const Version = "0.7.0"
 
 type Config struct {
 	DataDir, PublicURL string
@@ -34,6 +34,7 @@ type App struct {
 	rateMu         sync.Mutex
 	appearanceMu   sync.Mutex
 	receiptMu      sync.Mutex
+	receiptAIMu    sync.Mutex
 	restoreMu      sync.Mutex
 	restorePlan    *restorePlan
 	spool          spoolBudget
@@ -52,24 +53,26 @@ type queryer interface {
 	QueryRow(string, ...any) *sql.Row
 }
 type User struct {
-	DataGeneration    string `json:"data_generation"`
-	sessionDuration   time.Duration
-	sessionPersistent bool
-	API               *APIScope      `json:"-"`
-	APIEnabled        bool           `json:"api_enabled"`
-	DefaultAccountID  string         `json:"default_account_id"`
-	ExchangeRates     []ExchangeRate `json:"exchange_rates"`
-	ID                string         `json:"id"`
-	Username          string         `json:"username"`
-	Name              string         `json:"name"`
-	Admin             bool           `json:"admin"`
-	Locale            string         `json:"locale"`
-	Timezone          string         `json:"timezone"`
-	TOTP              bool           `json:"totp_enabled"`
-	CSRF              string         `json:"csrf,omitempty"`
-	DefaultCurrency   string         `json:"default_currency"`
-	ShowSidebar       bool           `json:"show_sidebar_message"`
-	SharingPending    bool           `json:"sharing_pending,omitempty"`
+	DataGeneration     string `json:"data_generation"`
+	sessionDuration    time.Duration
+	sessionPersistent  bool
+	API                *APIScope           `json:"-"`
+	ReceiptPreferences *receiptPreferences `json:"receipt_preferences,omitempty"`
+	ReceiptAI          string              `json:"receipt_ai,omitempty"`
+	APIEnabled         bool                `json:"api_enabled"`
+	DefaultAccountID   string              `json:"default_account_id"`
+	ExchangeRates      []ExchangeRate      `json:"exchange_rates"`
+	ID                 string              `json:"id"`
+	Username           string              `json:"username"`
+	Name               string              `json:"name"`
+	Admin              bool                `json:"admin"`
+	Locale             string              `json:"locale"`
+	Timezone           string              `json:"timezone"`
+	TOTP               bool                `json:"totp_enabled"`
+	CSRF               string              `json:"csrf,omitempty"`
+	DefaultCurrency    string              `json:"default_currency"`
+	ShowSidebar        bool                `json:"show_sidebar_message"`
+	SharingPending     bool                `json:"sharing_pending,omitempty"`
 }
 type apiError struct {
 	Status        int
@@ -209,11 +212,13 @@ func (a *App) wrap(h handler, auth bool) http.HandlerFunc {
 			return
 		}
 		defer cleanup()
-		// Exchange quotes have no writes and their remote network call must not own
-		// the application mutex. Authentication is complete before releasing it.
-		if r.Method == "GET" && r.URL.Path == "/api/me/exchange-quote" {
+		// Remote calls must not hold the database lock.
+		if r.Pattern == "POST /api/admin/receipt-ai/test" || r.Pattern == "GET /api/me/exchange-quote" || r.Pattern == "POST /api/accounts/{id}/receipt-analysis" {
 			a.mu.Lock()
 			u, err := a.browserIdentity(r)
+			if err == nil {
+				err = checkOfflineIdentity(r, u)
+			}
 			a.mu.Unlock()
 			if err == nil {
 				err = h(original, r, u)
@@ -276,6 +281,12 @@ func (a *App) Routes() http.Handler {
 	add("POST /api/me/app-passwords", a.createAppPassword, true)
 	add("DELETE /api/me/app-passwords/{id}", a.revokeAppPassword, true)
 	add("GET /api/me/api-requests", a.listAPIRequests, true)
+	add("PUT /api/me/receipt-preferences", a.saveReceiptPreferences, true)
+	add("POST /api/admin/receipt-ai/test", a.testReceiptAI, true)
+	add("GET /api/transactions/{id}", a.getAPITransaction, true)
+	add("GET /api/admin/receipt-ai", a.receiptAISettings, true)
+	add("PUT /api/admin/receipt-ai", a.receiptAISettings, true)
+	add("POST /api/accounts/{id}/receipt-analysis", a.analyzeReceipt, true)
 	add("GET /api/admin/api-settings", a.apiSettings, true)
 	add("PATCH /api/admin/api-settings", a.apiSettings, true)
 	a.addExternalAPI(m)

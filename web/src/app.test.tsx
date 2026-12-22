@@ -445,3 +445,133 @@ describe("계좌·기록 휴지통과 저장 단축키", () => {
     expect(p.refresh).toHaveBeenCalledOnce();
   });
 });
+
+describe("영수증 AI", () => {
+  const photo = new File(["receipt"], "sample.png", { type: "image/png" });
+  function setup(
+    duplicate = false,
+    certain = true,
+    automatic = false,
+    keep_photo = true,
+    payment = "a1",
+  ) {
+    const p = props();
+    vi.mocked(post).mockResolvedValue({ id: "expense" });
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path.startsWith("/categories"))
+        return [
+          { code: "food", name: "식비", kind: "expense", hidden: false },
+        ] as any;
+      if (path.endsWith("/receipt-analysis"))
+        return {
+          title: "Market",
+          amount: "42.50",
+          date: "2025-01-01",
+          category: "food",
+          currency: "USD",
+          certain,
+          duplicate,
+        } as any;
+      return {} as any;
+    });
+    render(
+      <EntryDialog
+        {...p}
+        receipt={photo}
+        user={{
+          ...user,
+          receipt_ai: "ollama",
+          receipt_preferences: {
+            enabled: true,
+            automatic,
+            account: payment,
+            categorize: true,
+            duplicates: true,
+            keep_photo,
+          },
+        }}
+      />,
+    );
+    return p;
+  }
+  it("빠른 입력에 사진을 첨부해도 분석하지 않는다", async () => {
+    render(
+      <EntryDialog
+        {...props()}
+        user={{
+          ...user,
+          receipt_ai: "ollama",
+          receipt_preferences: {
+            enabled: true,
+            automatic: true,
+            account: "a1",
+            categorize: true,
+            duplicates: true,
+            keep_photo: true,
+          },
+        }}
+      />,
+    );
+    await userEvent
+      .setup()
+      .upload(screen.getByLabelText("영수증 사진 선택"), photo);
+    expect(screen.queryByText("영수증 AI")).toBeNull();
+    expect(
+      vi
+        .mocked(api)
+        .mock.calls.some(([path]) => path.endsWith("receipt-analysis")),
+    ).toBe(false);
+  });
+  it("등록은 즉시 분석하고 기본은 검토 후 저장한다", async () => {
+    setup();
+    expect(await screen.findByDisplayValue("Market")).toBeTruthy();
+    expect(screen.getByDisplayValue("42.50")).toBeTruthy();
+    expect(screen.getByAltText("영수증 미리보기")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("기본 결제 계좌가 없으면 확인하고 사진 보관 해제 시 첨부하지 않는다", async () => {
+    setup(false, true, true, false, "");
+    await screen.findByDisplayValue("Market");
+    expect(post).not.toHaveBeenCalled();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "기록 저장하기" }));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(
+      vi.mocked(api).mock.calls.some(([path]) => path.endsWith("/receipts")),
+    ).toBe(false);
+  });
+  it.each([
+    [true, true],
+    [false, false],
+    [false, true],
+  ])(
+    "중복 %s 확실 %s 조건으로 자동 저장을 결정한다",
+    async (duplicate, certain) => {
+      const p = setup(duplicate, certain, true);
+      if (duplicate || !certain) {
+        await screen.findByText(
+          duplicate ? /같은 사진 또는/ : /분석 결과와 계좌/,
+        );
+        expect(post).not.toHaveBeenCalled();
+      } else {
+        await waitFor(() => expect(p.close).toHaveBeenCalled());
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(post).toHaveBeenCalledWith(
+          "/transactions",
+          expect.objectContaining({
+            amount: "4250",
+            account_id: "a1",
+            title: "Market",
+          }),
+          "POST",
+          expect.anything(),
+        );
+        expect(api).toHaveBeenCalledWith(
+          "/transactions/expense/receipts",
+          expect.objectContaining({ body: expect.any(FormData) }),
+        );
+      }
+    },
+  );
+});

@@ -3,6 +3,7 @@ import { msg } from "./i18n";
 
 export type DisplayPreferences = {
   showPageHeadings: boolean;
+  receiptButton?: boolean;
   mobileTopEntry: boolean;
   mobileFloatingEntry: boolean;
   floatingSide: "left" | "right";
@@ -19,6 +20,7 @@ function load(id: string): DisplayPreferences {
     const value = JSON.parse(localStorage.getItem(key(id)) || "{}");
     return {
       showPageHeadings: value.showPageHeadings !== false,
+      receiptButton: value.receiptButton,
       mobileTopEntry: value.mobileTopEntry !== false,
       mobileFloatingEntry: value.mobileFloatingEntry !== false,
       floatingSide: value.floatingSide === "left" ? "left" : "right",
@@ -61,9 +63,11 @@ export function useCompactLayout() {
 }
 export function DisplaySettings({
   userId,
+  receiptEnabled = false,
   embedded = false,
 }: {
   userId: string;
+  receiptEnabled?: boolean;
   embedded?: boolean;
 }) {
   const [value, save] = useDisplayPreferences(userId);
@@ -103,8 +107,24 @@ export function DisplaySettings({
             />
           </label>
         ))}
+        {receiptEnabled && (
+          <label className="setting-row">
+            <span>{msg("영수증 등록 버튼 표시")}</span>
+            <input
+              type="checkbox"
+              checked={value.receiptButton !== false}
+              onChange={(e) =>
+                update({ ...value, receiptButton: e.target.checked })
+              }
+            />
+          </label>
+        )}
         <label className="setting-row">
-          <span>{msg("모바일 하단 + 버튼 위치")}</span>
+          <span>
+            {receiptEnabled
+              ? msg("모바일 하단 버튼 위치")
+              : msg("모바일 하단 + 버튼 위치")}
+          </span>
           <select
             className="field-select display-side"
             value={value.floatingSide}

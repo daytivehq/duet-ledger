@@ -2,6 +2,14 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.7.0 · 2026-12-22
+
+- Separated Add receipt from Quick entry. After an administrator connects AI, opt in under Receipt processing to show the button. Set your save mode, payment account, category suggestions, duplicate checks and photo retention.
+
+## 0.6.0 · 2026-12-22
+
+- Added optional receipt analysis and automatic saving for new expenses. Enable it in Administration. Identical photos in the same account require review.
+
 ## 0.5.0 · 2026-12-19
 
 - Added the Android app source and instructions for building a test APK. The app connects to an existing Duet Ledger server over HTTPS on Android 8.0 or later and adapts to the available window width on phones and tablets.

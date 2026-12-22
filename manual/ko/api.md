@@ -207,6 +207,8 @@ Params:
 
 ## 영수증
 
+이 API는 사진을 첨부합니다. 새 지출의 자동 입력은 [영수증 AI 설정과 활용](receipt-ai.md)을 참고하세요.
+
 사진 첨부는 **POST** `/transactions/{거래postingID}/receipts`, Body → **form-data**로 보냅니다. Key는 `file`, 오른쪽 유형을 **File**로 바꾸고 사진을 고릅니다. Postman이 multipart 경계를 생성하므로 이 요청에서는 직접 지정한 `Content-Type: application/json` 헤더를 끕니다.
 
 JPG·PNG, 5MB 이하·1,600만 화소 이하를 지원합니다. 저장 시 JPEG 정규화·메타데이터 제거가 적용됩니다. 성공 `201` 응답의 `id`, `size`, `media_type`을 보관합니다.

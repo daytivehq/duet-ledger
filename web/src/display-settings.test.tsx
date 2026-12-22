@@ -297,3 +297,55 @@ it.each(["home", "ledger", "stats", "accounts"])(
     expect(await screen.findByRole("dialog")).toBeTruthy();
   },
 );
+
+it.each([
+  [false, false, true, false],
+  [true, false, true, false],
+  [false, true, true, false],
+  [true, true, false, false],
+  [true, true, true, true],
+])(
+  "영수증 등록 표시 조건 (서버 %s, 사용자 %s, 표시 %s)",
+  async (server, enabled, show, expected) => {
+    const props = appProps();
+    const client = {
+      ...user,
+      receipt_ai: server ? ("ollama" as const) : undefined,
+      receipt_preferences: {
+        enabled,
+        automatic: false,
+        account: "",
+        duplicates: true,
+        categorize: true,
+        keep_photo: true,
+      },
+    };
+    const fallback = vi.mocked(api).getMockImplementation()!;
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (path === "/accounts")
+        return [
+          {
+            id: "pay",
+            name: "카드",
+            kind: "bank",
+            balance: "0",
+            currency: "KRW",
+            scale: 0,
+            role: "owner",
+            archived: false,
+          },
+        ] as any;
+      if (path === "/me") return client as any;
+      return fallback(path, options);
+    });
+    localStorage.setItem(
+      "duet-ledger-display-" + user.id,
+      JSON.stringify({ receiptButton: show }),
+    );
+    render(<Application {...props} user={client} />);
+    await waitFor(() => expect(props.setUser).toHaveBeenCalled());
+    expect(!!screen.queryByRole("button", { name: "영수증 등록" })).toBe(
+      expected,
+    );
+  },
+);

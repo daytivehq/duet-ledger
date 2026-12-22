@@ -39,7 +39,7 @@ func (a *App) writeBackupArchive(dir string, beforeRestore, includeKey bool) (st
 	if err != nil {
 		return "", err
 	}
-	_, err = snapshotDB.Exec("DELETE FROM server_settings WHERE key='backup_password'")
+	_, err = snapshotDB.Exec("DELETE FROM server_settings WHERE key IN ('backup_password','receipt_ai') OR key GLOB 'receipt_user:*'")
 	closeErr := snapshotDB.Close()
 	if err != nil {
 		return "", err

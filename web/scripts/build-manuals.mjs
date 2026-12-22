@@ -22,6 +22,7 @@ const pages = [
   "appearance",
   "offline",
   "operations",
+  "receipt-ai",
   "api",
   "mcp",
   "troubleshooting",

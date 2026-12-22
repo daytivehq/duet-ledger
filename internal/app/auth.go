@@ -159,6 +159,7 @@ func (a *App) issueSessionFor(w http.ResponseWriter, id string, status int, dura
 	if err != nil {
 		return err
 	}
+	a.loadReceiptSettings(u)
 	u.CSRF = csrf
 	if len(pending) > 0 {
 		u.SharingPending = pending[0]
@@ -220,6 +221,7 @@ func (a *App) authenticate(r *http.Request) (*User, error) {
 	return u, nil
 }
 func (a *App) me(w http.ResponseWriter, r *http.Request, u *User) error {
+	a.loadReceiptSettings(u)
 	writeJSON(w, 200, u)
 	return nil
 }
@@ -293,7 +295,8 @@ func (a *App) updateMe(w http.ResponseWriter, r *http.Request, u *User) error {
 	if err != nil {
 		return err
 	}
-	updated.CSRF = u.CSRF
+	a.loadReceiptSettings(updated)
+ updated.CSRF = u.CSRF
 	writeJSON(w, 200, updated)
 	return nil
 }
