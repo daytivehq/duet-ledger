@@ -487,7 +487,7 @@ func (a *App) applyRestore(plan *restorePlan) error {
 	}
 	// Keep this server's automatic-backup credentials; imported settings may be
 	// encrypted with a different key or use a different backup password.
-	if _, err = tx.Exec("DELETE FROM server_settings WHERE key='backup_password'"); err != nil {
+	if _, err = tx.Exec("DELETE FROM server_settings WHERE key IN ('backup_password','receipt_ai')"); err != nil {
 		return err
 	}
 	if backupPassword != "" {

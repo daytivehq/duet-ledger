@@ -29,6 +29,16 @@ On mobile, entry, transaction details and management dialogs fill the screen. Us
 
 Close dialogs with Close, Escape or browser Back. Clicking outside does not close them. `Q` opens Quick entry; `/` focuses search. Those two shortcuts are ignored while typing. In quick entry and transaction edits, **Ctrl+Enter** saves the form; Mac also supports Command+Enter. Required-field validation still applies.
 
+### Receipt AI
+
+[Provider examples and receipt analysis guide](receipt-ai.md)
+
+Under Administration → Receipt AI, choose a provider and a vision model ID. OpenAI and Gemini require an API key. Ollama requires a reachable model server. Set DUET_LEDGER_RECEIPT_AI_BASE_URL for a compatible API. This server-wide option defaults to off. Saving with AI off deletes the settings and key. Configure it again after restoring a backup.
+
+For a new expense, choose an account, attach a photo and select **Analyze receipt**. Analysis sends the photo to the provider and may incur charges. Review the merchant, amount, currency, date and category before saving. You can enter the details manually if analysis fails.
+
+You can also choose automatic analysis or saving before selecting a photo. Uncertain results and identical photos already attached in the same account require review. A new photo of the same receipt can bypass duplicate detection. Each new form starts in manual mode.
+
 ## Archive, trash and permanent deletion
 
 Account **archiving** and **deletion** both retain existing records. Archiving prevents new entries. Deletion hides the account and records and stops shared access. Moving an account to the trash now uses Confirm/Cancel without typing its name.

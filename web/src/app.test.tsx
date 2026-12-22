@@ -445,3 +445,80 @@ describe("계좌·기록 휴지통과 저장 단축키", () => {
     expect(p.refresh).toHaveBeenCalledOnce();
   });
 });
+
+describe("영수증 AI", () => {
+  const photo = new File(["receipt"], "sample.png", { type: "image/png" });
+  function setup(duplicate = false, certain = true) {
+    const p = props();
+    vi.mocked(post).mockResolvedValue({ id: "expense" });
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path.startsWith("/categories"))
+        return [
+          { code: "food", name: "식비", kind: "expense", hidden: false },
+        ] as any;
+      if (path.endsWith("/receipt-analysis"))
+        return {
+          title: "Market",
+          amount: "42.50",
+          date: "2025-01-01",
+          category: "food",
+          currency: "USD",
+          certain,
+          duplicate,
+        } as any;
+      return {} as any;
+    });
+    render(<EntryDialog {...p} user={{ ...user, receipt_ai: "ollama" }} />);
+    return p;
+  }
+  it("분석 버튼을 눌러야 실행하며 결과를 확인하기 전에는 저장하지 않는다", async () => {
+    setup();
+    const actor = userEvent.setup();
+    await actor.upload(screen.getByLabelText("영수증 사진 선택"), photo);
+    expect(
+      vi
+        .mocked(api)
+        .mock.calls.some(([path]) => path.endsWith("receipt-analysis")),
+    ).toBe(false);
+    await actor.click(screen.getByRole("button", { name: "영수증 분석" }));
+    expect(await screen.findByDisplayValue("Market")).toBeTruthy();
+    expect(screen.getByDisplayValue("42.50")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+  it.each([
+    [true, true],
+    [false, false],
+    [false, true],
+  ])(
+    "중복 %s 확실 %s 조건으로 자동 저장을 결정한다",
+    async (duplicate, certain) => {
+      const p = setup(duplicate, certain);
+      const actor = userEvent.setup();
+      await actor.selectOptions(screen.getByLabelText(/영수증 AI/), "save");
+      await actor.upload(screen.getByLabelText("영수증 사진 선택"), photo);
+      if (duplicate || !certain) {
+        await screen.findByText(
+          duplicate ? /같은 사진이 있어요/ : /분석 결과와 계좌/,
+        );
+        expect(post).not.toHaveBeenCalled();
+      } else {
+        await waitFor(() => expect(p.close).toHaveBeenCalled());
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(post).toHaveBeenCalledWith(
+          "/transactions",
+          expect.objectContaining({
+            amount: "4250",
+            account_id: "a1",
+            title: "Market",
+          }),
+          "POST",
+          expect.anything(),
+        );
+        expect(api).toHaveBeenCalledWith(
+          "/transactions/expense/receipts",
+          expect.objectContaining({ body: expect.any(FormData) }),
+        );
+      }
+    },
+  );
+});

@@ -186,7 +186,7 @@ func restoreArchive(archive, dataDir, keyFile string, embedded bool) error {
 			return err
 		}
 	}
-	if _, err = db.Exec("DELETE FROM server_settings WHERE key='data_generation'"); err != nil {
+	if _, err = db.Exec("DELETE FROM server_settings WHERE key IN ('data_generation','receipt_ai')"); err != nil {
 		var exists int
 		_ = db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE name='server_settings'").Scan(&exists)
 		if exists != 0 {

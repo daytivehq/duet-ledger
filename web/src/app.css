@@ -3123,3 +3123,20 @@ body {
 .account-id-controls .secondary-button {
   flex-shrink: 0;
 }
+
+.receipt-ai {
+  display: grid;
+  gap: 10px;
+  margin-block: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.receipt-ai label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.receipt-ai small {
+  line-height: 1.5;
+}

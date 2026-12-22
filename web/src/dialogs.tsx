@@ -1,3 +1,4 @@
+import { ReceiptAnalysis, type ReceiptDraft } from "./receipt-ai";
 import { saveOfflineEntry, isPinned, pinTransaction } from "./offline";
 import { copyText } from "./clipboard";
 import { isWritableAccount } from "./accounts";
@@ -64,6 +65,8 @@ export function EntryDialog(
     else {
       task.setError("");
       setFile(f);
+      setNotice("");
+      if (canAnalyze && mode !== "manual") analyze(f, mode === "save");
     }
     e.target.value = "";
   }
@@ -180,6 +183,9 @@ export function EntryDialog(
     tx?.legs.find((l) => l.account_id !== accountId)?.note || "",
   );
   const [file, setFile] = useState<File | null>(null);
+  const [mode, setMode] = useState("manual");
+  const [notice, setNotice] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
   const [savedId, setSavedId] = useState("");
   const [savedPhotoId, setSavedPhotoId] = useState("");
   const [requestKey] = useState(
@@ -190,6 +196,56 @@ export function EntryDialog(
       ).join(""),
   );
   const task = useTask();
+  const canAnalyze =
+    !tx && !savedId && kind === "expense" && account && p.user.receipt_ai;
+  function analyze(photo: File, automatic = false) {
+    if (!canAnalyze || !account) return;
+    if (!navigator.onLine) {
+      task.setError(msg("인터넷 연결 후 다시 분석해 주세요."));
+      return;
+    }
+    const hasInput = !!(title || amount || note);
+    if (
+      hasInput &&
+      !confirm(msg("분석 결과로 내용, 날짜, 금액과 분류를 변경할까요?"))
+    )
+      return;
+    void task.run(async () => {
+      setNotice("");
+      setAnalyzing(true);
+      const body = new FormData();
+      body.append("file", photo);
+      const draft = await api<ReceiptDraft>(
+        `/accounts/${account.id}/receipt-analysis`,
+        { method: "POST", body, headers: { "X-Receipt-Provider": canAnalyze } },
+      ).finally(() => setAnalyzing(false));
+      const matched = choices.some(
+        (c) => c.code === draft.category && !c.hidden,
+      );
+      setTitle(draft.title);
+      setDate(draft.date);
+      setClock("");
+      setAmount(draft.amount);
+      setInputCurrency(draft.currency);
+      setCategory(matched ? draft.category : "");
+      if (draft.duplicate) {
+        setNotice(
+          msg("이 계좌에 같은 사진이 있어요. 중복 지출인지 확인해 주세요."),
+        );
+      } else if (
+        automatic &&
+        !hasInput &&
+        draft.certain &&
+        matched &&
+        draft.currency === account.currency &&
+        draft.date <= today(p.user.timezone)
+      ) {
+        await save(photo, draft);
+      } else {
+        setNotice(msg("분석 결과와 계좌를 확인하고 저장해 주세요."));
+      }
+    });
+  }
   const exit = useEntryExit(
     JSON.stringify({
       kind,
@@ -328,77 +384,96 @@ export function EntryDialog(
     setDate(today(p.user.timezone));
     setClock(currentTime(p.user.timezone));
     setFile(null);
+    setNotice("");
+    setMode("manual");
     setPresetRevision((v) => v + 1);
     task.setError("");
     return true;
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    await task.run(async () => {
-      if (!account || !editable.some((a) => a.id === accountId))
-        throw new Error(msg("선택한 가계부의 계좌를 선택해 주세요."));
-      if (kind !== "transfer" && !category)
-        throw new Error(msg("분류를 먼저 설정해 주세요."));
-      if (!savedId) {
-        const result = await saveOfflineEntry({
-          path: tx ? `/transactions/${tx.id}` : "/transactions",
-          payload: buildInput(),
-          requestKey,
-          base: tx,
-          photo: file || undefined,
-          removedPhotos,
-          photoTarget,
-        });
-        if (result.queued || result.id) {
-          await p.refresh().catch(() => {});
-          p.notify(
-            result.queued
-              ? msg("기기에 저장했어요. 서버 연결 후 자동으로 전송해요.")
-              : tx
-                ? msg("기록을 수정했어요.")
-                : msg("기록을 저장했어요."),
-          );
-          exit.complete();
-          p.close();
-          return;
-        }
-      }
-      let id = savedId;
-      let photoId = savedPhotoId;
-      if (!id) {
-        const payload = buildInput();
-        const result = await post<{
-          id: string;
-          posting_ids?: Record<string, string>;
-        }>(
-          tx ? `/transactions/${tx.id}` : "/transactions",
-          payload,
-          tx ? "PUT" : "POST",
-          { "Idempotency-Key": requestKey },
+    await task.run(() => save(file));
+  }
+  async function save(photo: File | null, draft?: ReceiptDraft) {
+    if (!account || !editable.some((a) => a.id === accountId))
+      throw new Error(msg("선택한 가계부의 계좌를 선택해 주세요."));
+    if (kind !== "transfer" && !category && !draft)
+      throw new Error(msg("분류를 먼저 설정해 주세요."));
+    const payload = savedId
+      ? undefined
+      : draft
+        ? {
+            kind: "expense",
+            date: draft.date,
+            time: "",
+            timezone: p.user.timezone,
+            ledger_id: p.selectedLedger || "",
+            amount: toMinor(draft.amount, account.scale),
+            account_id: account.id,
+            title: draft.title,
+            category: draft.category,
+            note: "",
+            version: 0,
+          }
+        : buildInput();
+    if (payload) {
+      const result = await saveOfflineEntry({
+        path: tx ? `/transactions/${tx.id}` : "/transactions",
+        payload,
+        requestKey,
+        base: tx,
+        photo: photo || undefined,
+        removedPhotos,
+        photoTarget,
+      });
+      if (result.queued || result.id) {
+        await p.refresh().catch(() => {});
+        p.notify(
+          result.queued
+            ? msg("기기에 저장했어요. 서버 연결 후 자동으로 전송해요.")
+            : tx
+              ? msg("기록을 수정했어요.")
+              : msg("기록을 저장했어요."),
         );
-        id = result.id;
-        setSavedId(id);
-        photoId = result.posting_ids?.[photoTarget] || id;
-        setSavedPhotoId(photoId);
-        await p.refresh();
+        exit.complete();
+        p.close();
+        return;
       }
-      for (const receiptId of removedPhotos) {
-        await api(`/receipts/${receiptId}`, { method: "DELETE" });
-        setRemovedPhotos((old) => old.filter((value) => value !== receiptId));
-      }
-      if (file) {
-        const body = new FormData();
-        body.append("file", file);
-        await api(
-          `/transactions/${tx && kind === "transfer" ? photoId : id}/receipts`,
-          { method: "POST", body },
-        );
-        await p.refresh();
-      }
-      p.notify(tx ? msg("기록을 수정했어요.") : msg("기록을 저장했어요."));
-      exit.complete();
-      p.close();
-    });
+    }
+    let id = savedId;
+    let photoId = savedPhotoId;
+    if (!id && payload) {
+      const result = await post<{
+        id: string;
+        posting_ids?: Record<string, string>;
+      }>(
+        tx ? `/transactions/${tx.id}` : "/transactions",
+        payload,
+        tx ? "PUT" : "POST",
+        { "Idempotency-Key": requestKey },
+      );
+      id = result.id;
+      setSavedId(id);
+      photoId = result.posting_ids?.[photoTarget] || id;
+      setSavedPhotoId(photoId);
+      await p.refresh();
+    }
+    for (const receiptId of removedPhotos) {
+      await api(`/receipts/${receiptId}`, { method: "DELETE" });
+      setRemovedPhotos((old) => old.filter((value) => value !== receiptId));
+    }
+    if (photo) {
+      const body = new FormData();
+      body.append("file", photo);
+      await api(
+        `/transactions/${tx && kind === "transfer" ? photoId : id}/receipts`,
+        { method: "POST", body },
+      );
+      await p.refresh();
+    }
+    p.notify(tx ? msg("기록을 수정했어요.") : msg("기록을 저장했어요."));
+    exit.complete();
+    p.close();
   }
   return (
     <Modal
@@ -439,6 +514,8 @@ export function EntryDialog(
                 key={id}
                 aria-pressed={kind === id}
                 onClick={() => {
+                  setMode("manual");
+                  setNotice("");
                   setKind(id);
                   setCategory(id === "income" ? "salary" : "food");
                 }}
@@ -462,7 +539,7 @@ export function EntryDialog(
                     r.from,
                     r.to,
                   ]),
-                  ...(tx || presetRevision > 0 ? [inputCurrency] : []),
+                  ...[inputCurrency],
                   ...(kind === "transfer" && account ? [account.currency] : []),
                 ]),
               ].map((code) => (
@@ -772,6 +849,18 @@ export function EntryDialog(
                     ))}
                 </select>
               </>
+            )}
+            {canAnalyze && (
+              <ReceiptAnalysis
+                provider={canAnalyze}
+                mode={mode}
+                change={setMode}
+                notice={notice}
+                busy={task.busy}
+                analyzing={analyzing}
+                hasFile={!!file}
+                analyze={() => file && analyze(file)}
+              />
             )}
             <div className="receipt-actions">
               <label className="receipt-button">

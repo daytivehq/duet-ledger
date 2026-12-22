@@ -1,3 +1,4 @@
+import { ReceiptAISettings } from "./receipt-ai";
 import { OfflineSettings } from "./offline-ui";
 import { isWritableAccount } from "./accounts";
 import { useEffect, useState, type FormEvent } from "react";
@@ -515,7 +516,10 @@ export function SettingsView({
         </section>
       )}
       {section === "administration" && user.admin && (
-        <AdminAPISettings user={user} refresh={refresh} />
+        <>
+          <AdminAPISettings user={user} refresh={refresh} />
+          <ReceiptAISettings refresh={refresh} />
+        </>
       )}
       {section === "administration" && user.admin && (
         <ServerAppearanceSettings />

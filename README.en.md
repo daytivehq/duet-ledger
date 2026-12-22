@@ -31,7 +31,7 @@ For an existing installation, follow [Updating](manual/en/operations.md#updating
 
 ## Manuals
 
-[Installation](manual/en/installation.md) · [Usage](manual/en/usage.md) · [Updates, backup and restore](manual/en/operations.md) · [Appearance](manual/en/appearance.md) · [Offline and sync](manual/en/offline.md) · [API](manual/en/api.md) · [MCP](manual/en/mcp.md) · [Troubleshooting](manual/en/troubleshooting.md)
+[Installation](manual/en/installation.md) · [Usage](manual/en/usage.md) · [Updates, backup and restore](manual/en/operations.md) · [Appearance](manual/en/appearance.md) · [Offline and sync](manual/en/offline.md) · [Receipt AI](manual/en/receipt-ai.md) · [API](manual/en/api.md) · [MCP](manual/en/mcp.md) · [Troubleshooting](manual/en/troubleshooting.md)
 
 Also available in the app's user menu → **Help and support**.
 

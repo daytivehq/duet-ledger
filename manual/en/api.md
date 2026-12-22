@@ -207,6 +207,8 @@ The number is an example. After deletion, fetch the trashed transaction again to
 
 ## Receipts
 
+This API attaches photos. To fill in new expenses, see [Receipt AI setup and usage](receipt-ai.md).
+
 Send **POST** `/transactions/{POSTING_ID}/receipts` with Body → **form-data**. Use a key named `file`, change its type to **File** and select a photo. Disable any manually set `Content-Type: application/json` header for this request; Postman generates the multipart boundary.
 
 JPG/PNG photos are limited to 5MB and 16 megapixels. Storage normalizes them to JPEG and removes metadata. The `201` response contains `id`, `size`, `media_type`.

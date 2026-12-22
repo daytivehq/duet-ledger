@@ -2,11 +2,15 @@ name: duet-ledger
 services:
   duet-ledger:
     container_name: duet-ledger
-    image: ${DUET_LEDGER_IMAGE:-ghcr.io/daytivehq/duet-ledger:0.5.0}
+    image: ${DUET_LEDGER_IMAGE:-ghcr.io/daytivehq/duet-ledger:0.6.0}
     restart: unless-stopped
     ports:
       - "${DUET_LEDGER_BIND:-127.0.0.1}:${DUET_LEDGER_PORT:-18088}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
+      DUET_LEDGER_OLLAMA_BASE_URL: ${DUET_LEDGER_OLLAMA_BASE_URL:-}
+      DUET_LEDGER_RECEIPT_AI_BASE_URL: ${DUET_LEDGER_RECEIPT_AI_BASE_URL:-}
       DUET_LEDGER_PUBLIC_URL: ${DUET_LEDGER_PUBLIC_URL:-}
       DUET_LEDGER_SECURE_COOKIE: ${DUET_LEDGER_SECURE_COOKIE:-false}
       DUET_LEDGER_TRUSTED_PROXIES: ${DUET_LEDGER_TRUSTED_PROXIES:-}

@@ -1,4 +1,8 @@
 {
+  "제공자, 모델, API 키와 서버 주소 설정을 확인해 주세요.": "Check the provider, model, API key and server URL.",
+  "영수증의 상호, 날짜, 금액 또는 통화를 읽지 못했어요. 직접 입력해 주세요.": "Could not read the merchant, date, amount or currency. Enter the details manually.",
+  "영수증 분석에 실패했어요. 연결과 모델 설정을 확인하거나 직접 입력해 주세요.": "Receipt analysis failed. Check your connection and model settings or enter the details manually.",
+  "다른 영수증을 분석 중이에요. 잠시 후 다시 시도해 주세요.": "Another receipt is being analyzed. Try again shortly.",
   "이 작업을 할 권한이 없어요.": "You do not have permission to perform this action.",
   "내용을 찾을 수 없어요.": "The requested item was not found.",
   "JSON 형식의 요청이 필요해요.": "A JSON request is required.",

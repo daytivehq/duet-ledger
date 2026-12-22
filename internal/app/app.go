@@ -19,7 +19,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 type Config struct {
 	DataDir, PublicURL string
@@ -34,6 +34,7 @@ type App struct {
 	rateMu         sync.Mutex
 	appearanceMu   sync.Mutex
 	receiptMu      sync.Mutex
+	receiptAIMu    sync.Mutex
 	restoreMu      sync.Mutex
 	restorePlan    *restorePlan
 	spool          spoolBudget
@@ -56,6 +57,7 @@ type User struct {
 	sessionDuration   time.Duration
 	sessionPersistent bool
 	API               *APIScope      `json:"-"`
+	ReceiptAI         string         `json:"receipt_ai,omitempty"`
 	APIEnabled        bool           `json:"api_enabled"`
 	DefaultAccountID  string         `json:"default_account_id"`
 	ExchangeRates     []ExchangeRate `json:"exchange_rates"`
@@ -209,11 +211,13 @@ func (a *App) wrap(h handler, auth bool) http.HandlerFunc {
 			return
 		}
 		defer cleanup()
-		// Exchange quotes have no writes and their remote network call must not own
-		// the application mutex. Authentication is complete before releasing it.
-		if r.Method == "GET" && r.URL.Path == "/api/me/exchange-quote" {
+		// Remote calls must not hold the database lock.
+		if r.Pattern == "GET /api/me/exchange-quote" || r.Pattern == "POST /api/accounts/{id}/receipt-analysis" {
 			a.mu.Lock()
 			u, err := a.browserIdentity(r)
+			if err == nil {
+				err = checkOfflineIdentity(r, u)
+			}
 			a.mu.Unlock()
 			if err == nil {
 				err = h(original, r, u)
@@ -276,6 +280,9 @@ func (a *App) Routes() http.Handler {
 	add("POST /api/me/app-passwords", a.createAppPassword, true)
 	add("DELETE /api/me/app-passwords/{id}", a.revokeAppPassword, true)
 	add("GET /api/me/api-requests", a.listAPIRequests, true)
+	add("GET /api/admin/receipt-ai", a.receiptAISettings, true)
+	add("PUT /api/admin/receipt-ai", a.receiptAISettings, true)
+	add("POST /api/accounts/{id}/receipt-analysis", a.analyzeReceipt, true)
 	add("GET /api/admin/api-settings", a.apiSettings, true)
 	add("PATCH /api/admin/api-settings", a.apiSettings, true)
 	a.addExternalAPI(m)

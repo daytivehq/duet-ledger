@@ -6,6 +6,7 @@
 | [Usage](usage.md)                     | Ledgers, accounts, transactions, sharing, statistics and rates |
 | [Operations](operations.md)           | Updates, backups, restoration and sign-in recovery             |
 | [Appearance](appearance.md)           | Shared CSS, fonts, sample and interface recovery               |
+| [Receipt AI](receipt-ai.md) | Provider setup, model IDs, automatic saving and troubleshooting |
 | [API](api.md)                         | App passwords, Postman, transactions, statistics and receipts  |
 | [MCP](mcp.md)                         | AI client connections and tools                                |
 | [Troubleshooting](troubleshooting.md) | Connectivity, settings, permissions and support                |
