@@ -1,0 +1,11 @@
+[Unit]
+Description=Private Ollama socket for the Duet Ledger development container
+
+[Socket]
+ListenStream=%h/.local/share/duet-ledger-ollama/ollama.sock
+SocketMode=0666
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

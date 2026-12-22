@@ -17,26 +17,25 @@ import (
 )
 
 type receiptAIConfig struct {
-	Provider string `json:"provider"`
-	Model    string `json:"model"`
-	Key      string `json:"key"`
+	Provider  string `json:"provider"`
+	Model     string `json:"model"`
+	OllamaURL string `json:"ollama_url,omitempty"`
+	Key       string `json:"key"`
 }
 
-// Only the server operator can choose a custom network destination.
+// Ollama supports a constrained local address or an operator-supplied URL.
 func (c receiptAIConfig) endpoint() string {
 	switch c.Provider {
 	case "openai":
 		return "https://api.openai.com/v1/chat/completions"
 	case "gemini":
 		return "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-	case "ollama", "custom":
-		base := strings.TrimSpace(os.Getenv("DUET_LEDGER_RECEIPT_AI_BASE_URL"))
-		if c.Provider == "ollama" {
-			base = strings.TrimSpace(os.Getenv("DUET_LEDGER_OLLAMA_BASE_URL"))
-			if base == "" {
-				base = "http://host.docker.internal:11434/v1"
-			}
+	case "ollama":
+		if base := ollamaURL(c.OllamaURL); base != "" {
+			return ollamaOrigin(base) + "/api/chat"
 		}
+	case "custom":
+		base := strings.TrimSpace(os.Getenv("DUET_LEDGER_RECEIPT_AI_BASE_URL"))
 		u, err := url.Parse(base)
 		if err == nil && u.Hostname() != "" && u.User == nil && u.RawQuery == "" && u.Fragment == "" && (u.Scheme == "https" || (u.Scheme == "http" && c.Key == "")) {
 			return strings.TrimRight(base, "/") + "/chat/completions"
@@ -61,7 +60,7 @@ func (a *App) receiptAISettings(w http.ResponseWriter, r *http.Request, u *User)
 	if !u.Admin {
 		return forbidden()
 	}
-	c := a.receiptAIConfig()
+	var c receiptAIConfig
 	if r.Method == "PUT" {
 		var next receiptAIConfig
 		if err := decode(r, &next); err != nil {
@@ -69,15 +68,37 @@ func (a *App) receiptAISettings(w http.ResponseWriter, r *http.Request, u *User)
 		}
 		next.Key = strings.TrimSpace(next.Key)
 		next.Model = strings.TrimSpace(next.Model)
+		if next.Provider == "ollama" {
+			next.Key = ""
+			next.OllamaURL = ollamaURL(next.OllamaURL)
+			if next.OllamaURL == "" {
+				return errOllamaAddress
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+			defer cancel()
+			ok, err := visionModel(ctx, next.OllamaURL, next.Model)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return bad("이미지 입력을 지원하는 로컬 Ollama 모델을 선택하세요.")
+			}
+		} else {
+			next.OllamaURL = ""
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		current, err := a.browserIdentity(r)
+		if err != nil || !current.Admin || current.ID != u.ID || current.DataGeneration != u.DataGeneration {
+			return forbidden()
+		}
+		c = a.receiptAIConfig()
 		if next.Provider == "" {
 			if _, err := a.DB.Exec("DELETE FROM server_settings WHERE key='receipt_ai' OR key GLOB 'receipt_user:*'"); err != nil {
 				return err
 			}
 			next = receiptAIConfig{}
 		} else {
-			if next.Provider == "ollama" {
-				next.Key = ""
-			}
 			if !validName(next.Model, 150) || len(next.Key) > 4096 || strings.ContainsAny(next.Key, "\r\n") || next.endpoint() == "" || ((next.Provider == "openai" || next.Provider == "gemini") && next.Key == "") {
 				return bad("제공자, 모델, API 키와 서버 주소 설정을 확인해 주세요.")
 			}
@@ -87,7 +108,7 @@ func (a *App) receiptAISettings(w http.ResponseWriter, r *http.Request, u *User)
 				return err
 			}
 			defer tx.Rollback()
-			if c.Provider != next.Provider {
+			if c.Provider != next.Provider || (next.Provider == "ollama" && ollamaURL(c.OllamaURL) != next.OllamaURL) {
 				if _, err = tx.Exec("DELETE FROM server_settings WHERE key GLOB 'receipt_user:*'"); err != nil {
 					return err
 				}
@@ -100,8 +121,10 @@ func (a *App) receiptAISettings(w http.ResponseWriter, r *http.Request, u *User)
 			}
 		}
 		c = next
+	} else {
+		c = a.receiptAIConfig()
 	}
-	writeJSON(w, 200, map[string]string{"provider": c.Provider, "model": c.Model})
+	writeJSON(w, 200, map[string]string{"provider": c.Provider, "model": c.Model, "ollama_url": ollamaURL(c.OllamaURL), "ollama_default": ollamaURL("")})
 	return nil
 }
 
@@ -144,6 +167,9 @@ func parseReceiptDraft(content string) (receiptDraft, error) {
 }
 
 func (c receiptAIConfig) request(ctx context.Context, data []byte, prompt string) (string, error) {
+	if c.Provider == "ollama" {
+		return c.ollamaChat(ctx, base64.StdEncoding.EncodeToString(data), prompt)
+	}
 	parts := []any{map[string]string{"type": "text", "text": prompt}, map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(data)}}}
 	body, _ := json.Marshal(map[string]any{"model": c.Model, "messages": []any{map[string]any{"role": "user", "content": parts}}})
 	failure := bad("영수증 분석에 실패했어요. 연결과 모델 설정을 확인하거나 직접 입력해 주세요.")

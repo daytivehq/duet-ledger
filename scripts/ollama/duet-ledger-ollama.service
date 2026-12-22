@@ -1,0 +1,6 @@
+[Unit]
+Description=Forward the Duet Ledger socket to native Ollama
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=60s 127.0.0.1:11434
+NoNewPrivileges=true

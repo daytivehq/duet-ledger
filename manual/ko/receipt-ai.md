@@ -27,14 +27,22 @@
 
 ### Ollama
 
-Ollama가 설치된 PC에서 [이미지 모델 예시](https://ollama.com/library/gemma3:4b)를 내려받고 이름을 확인하세요.
+1. **관리 → 영수증 AI → Ollama**를 선택하면 설치된 모델을 자동으로 조회합니다. 키는 필요 없습니다. 주소를 직접 바꿨다면 **모델 새로고침**을 누르세요.
+2. **이미지 분석 모델 ID**에서 모델을 선택합니다. 예를 들어 `qwen3.5:4b`와 `qwen3.5:9b`가 있으면 먼저 4B로 시험해 보세요. 목록에는 이미지 입력이 확인된 로컬 모델만 나옵니다. 임베딩 전용 모델과 클라우드 모델은 제외합니다.
+3. **영수증 AI 설정 저장 → 연결 테스트**를 누릅니다. 모델 조회는 설치 정보만 읽습니다. 연결 테스트는 테스트 이미지로 실제 추론을 실행합니다. 서버 주소를 바꿔 저장하면 각 사용자가 영수증 AI 사용을 다시 켜야 합니다.
 
-```sh
-ollama pull gemma3:4b
-ollama list
-```
+| Ollama 설치 환경 | Ollama 서버 주소 |
+| --- | --- |
+| 같은 PC의 네이티브 Ollama와 전용 소켓을 연결한 경우 | **기본 주소로 복원** 후 `unix:///run/duet-ollama/ollama.sock` 확인 |
+| 네이티브 Ollama가 Docker 호스트에서 오는 요청을 받는 경우 | `http://host.docker.internal:11434` |
+| 듀엣과 같은 Docker 네트워크의 서비스 이름이 ollama인 경우 | `http://ollama:11434` |
+| 내부망의 다른 PC | 실제 PC 주소로 교체합니다. 예시 `http://192.168.1.20:11434` |
 
-듀엣에서 **Ollama**를 고르고 모델 ID에 `gemma3:4b`를 입력합니다. 키는 필요 없습니다. 기본 주소는 `http://host.docker.internal:11434/v1`입니다. 같은 PC라도 Ollama가 루프백 주소에서만 요청을 받으면 Docker 컨테이너가 연결하지 못할 수 있습니다. 듀엣에서 접근 가능한 내부 주소를 사용하고 접근 범위를 제한하세요.
+**같은 PC에서 네이티브로 실행하는 경우** 컨테이너의 `127.0.0.1`은 컨테이너 자신입니다. Ollama가 호스트의 루프백 주소에서만 수신하면 호스트 이름으로 바꿔도 연결되지 않습니다. Fedora 개발 환경은 소스의 `scripts/ollama/README.md`를 따라 전용 소켓을 연결할 수 있습니다. 외부 포트 개방은 필요 없습니다. 소켓은 서버에서 먼저 설정해야 합니다.
+
+**Docker로 실행하는 경우** 두 컨테이너를 같은 사용자 정의 네트워크에 연결하고 서비스 이름과 컨테이너 내부 포트를 사용하세요. 브라우저에서 접속하는 듀엣 포트는 입력하지 않습니다.
+
+**목록이 비어 있다면** Ollama가 실행되는 환경에서 `ollama list`와 `ollama show qwen3.5:4b`로 모델 이름과 `vision` 지원을 확인하세요. 필요하면 [이미지 모델](https://ollama.com/library/gemma3:4b)을 `ollama pull gemma3:4b`로 설치하고 목록을 새로고침하세요. 서버는 [모델 목록](https://docs.ollama.com/api/tags)과 각 모델의 기능을 확인하고 [Ollama 채팅 API](https://docs.ollama.com/api/chat)로 사진을 분석합니다.
 
 ### 별도 모델 서버와 호환 API
 
@@ -45,7 +53,7 @@ DUET_LEDGER_OLLAMA_BASE_URL=http://192.168.1.20:11434/v1
 DUET_LEDGER_RECEIPT_AI_BASE_URL=https://ai.example.com/v1
 ```
 
-듀엣이 주소 끝에 `/chat/completions`를 붙입니다. 호환 서버는 [Chat Completions 형식의 이미지 입력](https://docs.ollama.com/api/openai-compatibility)과 텍스트 응답을 지원해야 합니다. 키를 사용하는 호환 서버에는 HTTPS가 필요합니다.
+Ollama의 웹 주소 설정은 내부망과 11434 포트를 사용합니다. 다른 포트는 서버 환경 변수로 지정하세요. 이전 주소 끝의 `/v1`은 자동으로 제거합니다. **OpenAI compatible**을 선택할 때만 기본 주소에 `/chat/completions`를 붙입니다. 호환 서버는 [Chat Completions 형식의 이미지 입력](https://docs.ollama.com/api/openai-compatibility)과 텍스트 응답을 지원해야 합니다. 키를 사용하는 호환 서버에는 HTTPS가 필요합니다.
 
 개발용 Compose에서는 프로젝트 폴더의 `.env.dev`를 수정한 뒤 다음 명령으로 개발용 서비스에만 적용합니다.
 
@@ -89,7 +97,7 @@ docker compose --env-file .env.dev -f compose.dev.yaml up -d --build --wait
 ## 비용과 개인정보
 
 - 분석할 때 사진을 JPEG로 변환해 선택한 서버로 보냅니다. 외부 제공자는 요청마다 비용을 청구할 수 있습니다. 중복 확인도 분석 요청 후에 이루어집니다.
-- 제공자와 비용은 서버 전체에 적용됩니다. 제공자를 변경하거나 끄면 개인별 영수증 처리 설정이 초기화됩니다. 키는 암호화해 저장하며 다시 표시하지 않습니다. 설정을 다시 저장할 때 필요한 키를 재입력하세요. 백업 복원 후에는 다시 연결하세요.
+- 제공자와 비용은 서버 전체에 적용됩니다. 제공자 또는 Ollama 주소를 변경하거나 끄면 개인별 영수증 처리 설정이 초기화됩니다. 키는 암호화해 저장하며 다시 표시하지 않습니다. 설정을 다시 저장할 때 필요한 키를 재입력하세요. 백업 복원 후에는 다시 연결하세요.
 - **관리 → 영수증 AI → 사용 안 함 → 영수증 AI 설정 저장**을 선택하면 설정과 키가 삭제되고 새 분석 요청이 차단됩니다. 사진 첨부는 계속 사용할 수 있습니다. 이미 전송한 요청과 별도로 실행 중인 Ollama는 중단되지 않습니다.
 
 ## 문제 해결

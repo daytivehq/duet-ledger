@@ -27,14 +27,22 @@ See the [OpenAI model reference](https://developers.openai.com/api/docs/models/g
 
 ### Ollama
 
-On the machine running Ollama, download an [example vision model](https://ollama.com/library/gemma3:4b) and check its name.
+1. Select **Manage → Receipt AI → Ollama** to discover installed models automatically. No key is needed. After editing the address, select **Refresh models**.
+2. Select a **Vision model ID**. If both `qwen3.5:4b` and `qwen3.5:9b` are present, start with 4B. Only local models reporting image input appear. Embedding-only and cloud models are excluded.
+3. Select **Save receipt AI settings → Test connection**. Discovery only reads metadata. The test runs inference on a sample image. Saving a different server address resets individual receipt preferences.
 
-```sh
-ollama pull gemma3:4b
-ollama list
-```
+| Installation | Ollama server address |
+| --- | --- |
+| Native Ollama with the dedicated socket configured | Use **Restore default address** and check for `unix:///run/duet-ollama/ollama.sock` |
+| Native Ollama accepting requests from Docker | `http://host.docker.internal:11434` |
+| Ollama service named ollama on the same Docker network | `http://ollama:11434` |
+| A different machine on the private network | Substitute the actual address, for example `http://192.168.1.20:11434` |
 
-Choose **Ollama** and enter `gemma3:4b`. No key is needed. Duet defaults to `http://host.docker.internal:11434/v1`. A container may be unable to reach a loopback-only listener even on the same machine. Use a private address reachable from Duet and restrict access.
+**Native installation** · Inside Docker, `127.0.0.1` refers to the container. Changing the host name alone cannot reach a loopback-only host service. For Fedora development, follow `scripts/ollama/README.md` in the source to set up a private socket without opening a network port. The socket requires server-side setup.
+
+**Docker installation** · Join both containers to the same user-defined network. Use the Ollama service name and internal port. The web port for Duet is separate.
+
+**Empty list** · Run `ollama list` and `ollama show qwen3.5:4b` on the Ollama server to check the name and the `vision` capability. If needed, install an [example vision model](https://ollama.com/library/gemma3:4b) with `ollama pull gemma3:4b` and refresh. Duet checks the [model list](https://docs.ollama.com/api/tags) and each model’s capabilities before using the [Ollama chat API](https://docs.ollama.com/api/chat) for analysis.
 
 ### Other servers and compatible APIs
 
@@ -45,7 +53,7 @@ DUET_LEDGER_OLLAMA_BASE_URL=http://192.168.1.20:11434/v1
 DUET_LEDGER_RECEIPT_AI_BASE_URL=https://ai.example.com/v1
 ```
 
-Duet appends `/chat/completions`. The server must accept [Chat Completions image input](https://docs.ollama.com/api/openai-compatibility) and return text. HTTPS is required for compatible APIs using a key.
+The Ollama address field accepts private hosts on port 11434. Set a different port in the server environment. A trailing `/v1` is removed for Ollama. Duet appends `/chat/completions` to the base URL for **OpenAI compatible**. The server must accept [Chat Completions image input](https://docs.ollama.com/api/openai-compatibility) and return text. HTTPS is required for compatible APIs using a key.
 
 For development, edit `.env.dev` in the project directory and apply it to the development service with this command.
 
@@ -89,7 +97,7 @@ An identical photo or a matching merchant, date and amount in the same account p
 ## Cost and privacy
 
 - Analysis converts the photo to JPEG and sends it to the selected server. Providers may charge per request. Duplicate detection happens after the request.
-- The provider and costs are shared across the server. Changing providers or disabling AI resets personal receipt settings. Keys are encrypted and hidden after saving. Re-enter required keys when saving settings again. Reconfigure the connection after restoring a backup.
+- The provider and costs are shared across the server. Changing providers, changing the Ollama address or disabling AI resets personal receipt settings. Keys are encrypted and hidden after saving. Re-enter required keys when saving settings again. Reconfigure the connection after restoring a backup.
 - Select **Manage → Receipt AI → Off → Save receipt AI settings** to delete the configuration and key and block new analyses. You can still attach photos. Requests already sent and separately running Ollama instances may continue.
 
 ## Troubleshooting

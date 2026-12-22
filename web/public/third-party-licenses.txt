@@ -1,5 +1,5 @@
 THIRD-PARTY LICENSE NOTICES
-Duet Ledger 0.7.0
+Duet Ledger 0.8.0
 
 The project license does not replace the licenses below.
 

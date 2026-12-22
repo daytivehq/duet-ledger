@@ -19,12 +19,16 @@ const draftJSON = `{"title":"Market","date":"2026-12-20","amount":"1500","curren
 func TestReceiptAI(t *testing.T) {
 	var calls atomic.Int32
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/show" {
+			io.WriteString(w, `{"capabilities":["vision"]}`)
+			return
+		}
 		calls.Add(1)
 		b, _ := io.ReadAll(r.Body)
-		if r.URL.Path != "/v1/chat/completions" || !bytes.Contains(b, []byte("data:image/jpeg;base64,")) || bytes.Contains(b, []byte("private.png")) {
+		if r.URL.Path != "/api/chat" || !bytes.Contains(b, []byte(`"images":["/9j/`)) || bytes.Contains(b, []byte("private.png")) {
 			t.Error("unexpected image request")
 		}
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": draftJSON}}}})
+		json.NewEncoder(w).Encode(map[string]any{"message": map[string]string{"content": draftJSON}})
 	}))
 	defer mock.Close()
 	t.Setenv("DUET_LEDGER_OLLAMA_BASE_URL", mock.URL+"/v1")
@@ -57,14 +61,14 @@ func TestReceiptAI(t *testing.T) {
 	}
 	upload(c, path, 403)
 	const settings = "/admin/receipt-ai"
-	raw := c.send("PUT", settings, receiptAIConfig{"openai", "vision", "test-secret"}, 200, nil)
+	raw := c.send("PUT", settings, receiptAIConfig{Provider: "openai", Model: "vision", Key: "test-secret"}, 200, nil)
 	var config string
 	a.DB.QueryRow("SELECT value FROM server_settings WHERE key='receipt_ai'").Scan(&config)
 	if config == "" || strings.Contains(config+string(raw), "test-secret") {
 		t.Fatal("key exposure")
 	}
 	upload(c, path, 403)
-	c.send("PUT", settings, receiptAIConfig{"ollama", "vision", ""}, 200, nil)
+	c.send("PUT", settings, receiptAIConfig{Provider: "ollama", Model: "vision"}, 200, nil)
 	upload(c, path, 403)
 	c.send("POST", settings+"/test", nil, 200, nil)
 	prefs := receiptPreferences{Enabled: true, Automatic: true, Account: account, Categorize: true, Duplicates: true, KeepPhoto: true}
@@ -77,6 +81,7 @@ func TestReceiptAI(t *testing.T) {
 	inv, token := c.invite("account", account, "viewer")
 	viewer := c.joinUser("reader", token)
 	c.send("POST", "/invitations/"+inv+"/approve", map[string]any{}, 200, nil)
+	viewer.send("POST", settings+"/ollama-models", map[string]string{}, 403, nil)
 	viewer.send("POST", settings+"/test", nil, 403, nil)
 	viewer.send("GET", "/me", nil, 200, &me)
 	if me.ReceiptPreferences == nil || me.ReceiptPreferences.Enabled {

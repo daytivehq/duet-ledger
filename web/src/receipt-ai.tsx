@@ -22,7 +22,133 @@ const providers = {
   custom: "OpenAI compatible",
 };
 export type Provider = keyof typeof providers;
-type Settings = { provider: Provider | ""; model: string };
+type Settings = {
+  provider: Provider | "";
+  model: string;
+  ollama_url: string;
+  ollama_default: string;
+};
+type ModelList = { models: string[]; total: number; failed: number };
+function OllamaSettings({
+  settings,
+  change,
+}: {
+  settings: Settings;
+  change: (value: Settings) => void;
+}) {
+  const [lookup, setLookup] = useState<string | null>(settings.ollama_url);
+  const [revision, reload] = useState(0);
+  const [list, setList] = useState<ModelList>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (lookup === null) return;
+    let active = true;
+    setList(undefined);
+    setError("");
+    post<ModelList>("/admin/receipt-ai/ollama-models", { url: lookup })
+      .then((data) => {
+        if (active) setList(data);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [lookup, revision]);
+  function address(url: string) {
+    setList(undefined);
+    setError("");
+    setLookup(null);
+    change({ ...settings, ollama_url: url, model: "" });
+  }
+  const loading = lookup !== null && !list && !error;
+  const selected = list?.models.includes(settings.model);
+  return (
+    <>
+      <label>
+        {msg("Ollama 서버 주소")}
+        <input
+          className="field-input"
+          required
+          value={settings.ollama_url}
+          placeholder="http://ollama:11434"
+          onChange={(e) => address(e.target.value)}
+        />
+      </label>
+      <small>
+        {settings.ollama_url.startsWith("unix:")
+          ? msg("이 PC에 설치된 Ollama에 전용 소켓으로 연결해요.")
+          : msg(
+              "듀엣 서버에서 접근할 수 있는 내부 주소를 입력하세요. 주소를 바꿔 저장하면 개인별 영수증 설정이 초기화돼요.",
+            )}
+      </small>
+      <div className="ollama-actions">
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={loading || !settings.ollama_url.trim()}
+          onClick={() => {
+            setLookup(settings.ollama_url);
+            reload((x) => x + 1);
+          }}
+        >
+          {loading ? msg("모델 확인 중…") : msg("모델 새로고침")}
+        </button>
+        {settings.ollama_default &&
+          settings.ollama_url !== settings.ollama_default && (
+            <button
+              className="text-link"
+              type="button"
+              onClick={() => {
+                address(settings.ollama_default);
+                setLookup(settings.ollama_default);
+              }}
+            >
+              {msg("기본 주소로 복원")}
+            </button>
+          )}
+      </div>
+      <ErrorText error={error} />
+      {list && (
+        <small role="status">
+          {list.models.length
+            ? msg("연결됨 · 전체 {0}개 중 이미지 분석 가능 {1}개", [
+                list.total,
+                list.models.length,
+              ])
+            : msg(
+                "연결됐지만 이미지 입력을 지원하는 로컬 모델이 없어요. 모델을 설치한 뒤 새로고침하세요.",
+              )}
+        </small>
+      )}
+      {!!list?.failed && (
+        <small>{msg("일부 모델의 정보를 확인하지 못했어요.")}</small>
+      )}
+      {list && settings.model && !selected && (
+        <small>{msg("저장한 모델을 사용할 수 없어요. 다시 선택하세요.")}</small>
+      )}
+      <label>
+        {msg("이미지 분석 모델 ID")}
+        <select
+          className="field-select"
+          required
+          value={selected ? settings.model : ""}
+          onChange={(e) => change({ ...settings, model: e.target.value })}
+        >
+          <option value="" disabled>
+            {msg("이미지 분석 모델 선택")}
+          </option>
+          {list?.models.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
 
 function ReceiptGuide() {
   return (
@@ -87,7 +213,13 @@ export function ReceiptAISettings({
               void task.run(async () => {
                 const next = await post<Settings>(
                   "/admin/receipt-ai",
-                  { ...settings, key },
+                  {
+                    provider: settings.provider,
+                    model: settings.model,
+                    ollama_url:
+                      settings.provider === "ollama" ? settings.ollama_url : "",
+                    key,
+                  },
                   "PUT",
                 );
                 setKey("");
@@ -112,6 +244,8 @@ export function ReceiptAISettings({
                     setSettings({
                       provider: e.target.value as Settings["provider"],
                       model: "",
+                      ollama_url: settings.ollama_default,
+                      ollama_default: settings.ollama_default,
                     });
                     setKey("");
                   }}
@@ -126,18 +260,31 @@ export function ReceiptAISettings({
               </label>
               {settings.provider && (
                 <>
-                  <label>
-                    {msg("이미지 분석 모델 ID")}
-                    <input
-                      className="field-input"
-                      required
-                      maxLength={150}
-                      value={settings.model}
-                      onChange={(e) =>
-                        setSettings({ ...settings, model: e.target.value })
-                      }
+                  {settings.provider === "ollama" ? (
+                    <OllamaSettings
+                      settings={settings}
+                      change={(value) => {
+                        setSettings(value);
+                        setConfigured(false);
+                        setSaved(false);
+                        setTested(false);
+                        task.setError("");
+                      }}
                     />
-                  </label>
+                  ) : (
+                    <label>
+                      {msg("이미지 분석 모델 ID")}
+                      <input
+                        className="field-input"
+                        required
+                        maxLength={150}
+                        value={settings.model}
+                        onChange={(e) =>
+                          setSettings({ ...settings, model: e.target.value })
+                        }
+                      />
+                    </label>
+                  )}
                   {settings.provider !== "ollama" && (
                     <label>
                       {msg("API 키 (저장할 때 다시 입력)")}
@@ -150,13 +297,6 @@ export function ReceiptAISettings({
                         onChange={(e) => setKey(e.target.value)}
                       />
                     </label>
-                  )}
-                  {settings.provider === "ollama" && (
-                    <small>
-                      {msg(
-                        "기본 주소는 http://host.docker.internal:11434/v1입니다. 서버에서 DUET_LEDGER_OLLAMA_BASE_URL로 변경할 수 있어요.",
-                      )}
-                    </small>
                   )}
                   {settings.provider === "custom" && (
                     <small>

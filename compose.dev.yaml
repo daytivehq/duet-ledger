@@ -25,6 +25,7 @@ services:
       DUET_LEDGER_LISTEN: 0.0.0.0:8080
     volumes:
       - duet-ledger-dev-data:/data
+      - ${DUET_LEDGER_DEV_OLLAMA_DIR:-ollama-socket}:/run/duet-ollama:ro
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -34,5 +35,6 @@ services:
       - no-new-privileges:true
     stop_grace_period: 30s
 volumes:
+  ollama-socket:
   duet-ledger-dev-data:
     name: duet-ledger-dev-data

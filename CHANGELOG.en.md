@@ -2,6 +2,10 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.8.0 · 2026-12-22
+
+- Administrators can set the Ollama address, discover local vision models and diagnose connection failures. Added an optional socket bridge for native Ollama on Fedora.
+
 ## 0.7.0 · 2026-12-22
 
 - Separated Add receipt from Quick entry. After an administrator connects AI, opt in under Receipt processing to show the button. Set your save mode, payment account, category suggestions, duplicate checks and photo retention.

@@ -19,7 +19,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const Version = "0.7.0"
+const Version = "0.8.0"
 
 type Config struct {
 	DataDir, PublicURL string
@@ -213,7 +213,7 @@ func (a *App) wrap(h handler, auth bool) http.HandlerFunc {
 		}
 		defer cleanup()
 		// Remote calls must not hold the database lock.
-		if r.Pattern == "POST /api/admin/receipt-ai/test" || r.Pattern == "GET /api/me/exchange-quote" || r.Pattern == "POST /api/accounts/{id}/receipt-analysis" {
+		if r.Pattern == "POST /api/admin/receipt-ai/ollama-models" || r.Pattern == "PUT /api/admin/receipt-ai" || r.Pattern == "POST /api/admin/receipt-ai/test" || r.Pattern == "GET /api/me/exchange-quote" || r.Pattern == "POST /api/accounts/{id}/receipt-analysis" {
 			a.mu.Lock()
 			u, err := a.browserIdentity(r)
 			if err == nil {
@@ -282,6 +282,7 @@ func (a *App) Routes() http.Handler {
 	add("DELETE /api/me/app-passwords/{id}", a.revokeAppPassword, true)
 	add("GET /api/me/api-requests", a.listAPIRequests, true)
 	add("PUT /api/me/receipt-preferences", a.saveReceiptPreferences, true)
+	add("POST /api/admin/receipt-ai/ollama-models", a.ollamaModels, true)
 	add("POST /api/admin/receipt-ai/test", a.testReceiptAI, true)
 	add("GET /api/transactions/{id}", a.getAPITransaction, true)
 	add("GET /api/admin/receipt-ai", a.receiptAISettings, true)
