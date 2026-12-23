@@ -4,25 +4,30 @@
 
 ## Requirements
 
-Use Docker Engine with the Compose plugin. Images support AMD64 and ARM64; Docker selects the correct architecture.
+Install Docker with Compose on the computer that will run Duet Ledger. Check with `docker compose version`. Docker downloads the matching AMD64 or ARM64 image.
 
 ## Docker Compose
 
-Run on the server:
+Run these commands in a new directory for a fresh installation. For an existing server, follow [Updating](operations.md#updating).
 
 ```bash
 mkdir -p duet-ledger
 cd duet-ledger
 curl -fL https://raw.githubusercontent.com/daytivehq/duet-ledger/main/compose.yaml -o compose.yaml
+curl -fL https://raw.githubusercontent.com/daytivehq/duet-ledger/main/.env.example -o .env.example
 docker compose up -d
 docker compose ps
 ```
 
-Open `http://localhost:18088` to create the first account. This preset allows access only from the server itself (`127.0.0.1`) by default.
+1. Open `http://localhost:18088` in a browser on the server computer.
+2. Create the first account. It becomes the administrator and gets a personal ledger.
+3. Sign in, [create an account and record your first expense](usage.md#record-your-first-expense).
+
+For a server on another computer, follow the address settings below. Create the administrator account before opening the server to the internet.
 
 ## Address and port
 
-Create an optional `.env` file beside the Compose file. You can choose any installation directory.
+The default address is accessible from the server computer. To change the port or connect from another device, run `cp .env.example .env` beside the Compose file and edit the settings you need. If `.env` already exists, edit it in place.
 
 | Variable                      | Purpose                                            |
 | ----------------------------- | -------------------------------------------------- |

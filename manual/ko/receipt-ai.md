@@ -55,13 +55,7 @@ DUET_LEDGER_RECEIPT_AI_BASE_URL=https://ai.example.com/v1
 
 Ollama의 웹 주소 설정은 내부망과 11434 포트를 사용합니다. 다른 포트는 서버 환경 변수로 지정하세요. 이전 주소 끝의 `/v1`은 자동으로 제거합니다. **OpenAI compatible**을 선택할 때만 기본 주소에 `/chat/completions`를 붙입니다. 호환 서버는 [Chat Completions 형식의 이미지 입력](https://docs.ollama.com/api/openai-compatibility)과 텍스트 응답을 지원해야 합니다. 키를 사용하는 호환 서버에는 HTTPS가 필요합니다.
 
-개발용 Compose에서는 프로젝트 폴더의 `.env.dev`를 수정한 뒤 다음 명령으로 개발용 서비스에만 적용합니다.
-
-```sh
-docker compose --env-file .env.dev -f compose.dev.yaml up -d --build --wait
-```
-
-일반 설치에서는 해당 서비스의 `.env`와 Compose 설정을 확인하고 [운영 안내](operations.md)에 따라 컨테이너를 다시 만드세요. 환경 변수 이름이 Compose의 `environment`에도 있어야 합니다.
+설치 폴더의 `.env`를 바꾼 뒤 `docker compose up -d`로 적용하세요. 별도 서버를 사용하지 않는다면 기본값을 유지하세요.
 
 ## 첫 영수증 분석
 

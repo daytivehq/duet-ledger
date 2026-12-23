@@ -37,19 +37,13 @@ Pulling a fixed tag does not switch versions. Publishing an image does not autom
 
 Keep the volume and environment settings. **An old image alone is not a safe rollback after schema migration.** Use a compatible app and a pre-update data copy. Never delete the production volume during updates.
 
+After updating, reopen the site or app and check your most recent records. Reload if you still see the old layout. Before clearing site data, sync or export pending work on each device. [Offline guide](offline.md)
+
 ## Switching from the previous image location
 
 If your installation uses `ghcr.io/goodjinc/duet-ledger`, first confirm that the new image is published and publicly downloadable. Change `DUET_LEDGER_IMAGE` in `.env` or `image` in Compose to `ghcr.io/daytivehq/duet-ledger:0.8.3`, then run the update commands above. The owner path must also change for `latest`. **To retain your current version, first check that the exact tag exists at the new location.**
 
 Transferring the repository does not update existing installations' image references. Keep the same Compose project name, data volume, environment variables and server URL. No data reset or backup restoration is required. **Do not run `docker compose down -v`: it deletes the data volume.**
-
-## Updating to 0.3.0
-
-Updating from 0.2.0 **keeps storage schema 8** and does not convert opening balances again. Existing accounts, records, sharing relationships and app passwords are preserved.
-
-Updating directly from 0.1.1 or earlier also applies the intervening changes. Storage upgrades to schema 8 and existing opening balances become income (positive) or expenses (negative) dated at account creation. Current balances stay the same, but historical income/expense totals change. Keep a pre-update backup and review the reports.
-
-Refresh the app after updating to load the new interface. Offline storage defaults to enabled with seven recent days; change it under **Settings → Offline records** and disable it on shared devices. Export pending work before clearing site data to troubleshoot an outdated interface. See [Offline use](offline.md).
 
 ## Moving Docker installations
 

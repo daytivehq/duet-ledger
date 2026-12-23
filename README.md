@@ -2,32 +2,17 @@
 
 [English](README.en.md) · [매뉴얼](manual/ko/index.md) · [변경 기록](CHANGELOG.md) · [Android 앱](android/README.md)
 
-Docker로 운영하는 개인·공유 가계부입니다. 계정 하나로 여러 가계부를 관리하고, 가계부 전체 또는 필요한 계좌만 공유할 수 있습니다.
+듀엣 가계부는 가족이나 개인이 자기 서버에 설치해 쓰는 가계부입니다. 은행 거래는 직접 기록합니다. 현금·카드·은행 계좌를 한곳에서 관리하고, 가족과 필요한 가계부나 계좌만 공유할 수 있습니다.
 
-- 수입·지출·이체, 검색·달력·통계, 영수증 첨부
-- 조회자·편집자 권한, 여러 통화와 환율, 한국어·영어
-- 모바일 웹·PWA, 오프라인 조회·입력·수정과 재연결 동기화
-- REST API·MCP
-- 컨테이너 하나와 SQLite, 서버 백업·복원
+- 지출·수입·이체를 기록하고 월별 내역과 통계를 봅니다.
+- 휴대폰에서는 하단 **+** 버튼으로 빠르게 기록합니다. 공유 기능을 쓰면 **모아 보기·개인·공유** 버튼이 나타납니다.
+- 영수증 사진을 첨부하거나, [영수증 AI](manual/ko/receipt-ai.md)를 켜고 사진에서 금액·날짜·결제 시각을 읽어 지출을 작성할 수 있습니다.
 
-혼자 사용할 때는 공유 설정이 필요하지 않습니다. 공유를 시작할 때는 각자 계정을 만들고 초대합니다. 은행 자동 연동은 지원하지 않습니다. [오프라인 조회·입력과 동기화](manual/ko/offline.md)를 지원하며 앱을 다시 여는 오프라인 사용에는 HTTPS가 필요합니다.
+## 처음 시작하기
 
-## 설치
+**이미 서버 주소를 받았다면** 브라우저에서 그 주소를 열고 로그인하세요. 계정이 없다면 서버 운영자에게 가입 방법을 물어보세요. 로그인 후 [첫 지출 기록하기](manual/ko/usage.md#첫-지출-기록하기)부터 따라 하면 됩니다.
 
-[Releases](https://github.com/daytivehq/duet-ledger/releases)에서 사용할 버전의 이미지 게시가 완료됐는지 확인합니다. 서버에서 다음 명령을 실행하고 `http://localhost:18088`로 접속합니다.
-
-```bash
-mkdir -p duet-ledger
-cd duet-ledger
-curl -fL https://raw.githubusercontent.com/daytivehq/duet-ledger/main/compose.yaml -o compose.yaml
-docker compose up -d
-```
-
-Compose 파일의 `${…}`는 실행 시 적용되는 설정입니다. 포트와 접속 주소는 `.env`로 바꿀 수 있습니다.
-
-**첫 계정이 관리자**가 됩니다. 신뢰하는 네트워크에서 계정을 만든 뒤 외부에 공개하세요. 다른 PC 접속·포트·HTTPS 설정은 [설치 안내](manual/ko/installation.md)를 참고하세요.
-
-기존 설치는 [업데이트 안내](manual/ko/operations.md#업데이트)에 따라 백업 후 이미지 버전을 변경하세요. 게시된 버전은 [Releases](https://github.com/daytivehq/duet-ledger/releases)에서 확인할 수 있습니다.
+**직접 서버를 설치한다면** Docker와 Compose가 필요합니다. 최신 안정 버전은 [v0.8.3](https://github.com/daytivehq/duet-ledger/releases/tag/v0.8.3)입니다. [설치 안내](manual/ko/installation.md)에 따라 서버를 시작하고, [기존 서버 업데이트](manual/ko/operations.md#업데이트)는 백업 후 진행하세요.
 
 ## 매뉴얼
 

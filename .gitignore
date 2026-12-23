@@ -1,4 +1,5 @@
 /data/
+# Local project notes. Public guides live in manual/.
 /docs/
 /design-preview/
 .env

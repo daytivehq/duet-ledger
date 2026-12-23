@@ -2,6 +2,15 @@
 
 [Manual home](index.md) · [App passwords and API](api.md)
 
+## Record your first expense
+
+1. Open **Accounts → Create account**. For example, name the account **Everyday card** and choose your currency. Leave the opening balance at zero if you only want to track new transactions.
+2. Select **Quick entry** on desktop or the bottom **+** on your phone.
+3. Choose **Expense**, enter **Coffee** and an amount, and select **Everyday card**. Check the date, time and category, then save the record.
+4. Open **Ledger** to find the record and **Statistics** to see spending by category.
+
+Your personal ledger is ready for individual use. For a household budget, see [Sharing and invitations](#sharing-and-invitations).
+
 ## Ledgers and accounts
 
 One user account can use multiple ledgers. Personal ledgers start private; shared ledgers are accessible to invited and approved members. You can also share selected accounts from a personal ledger.

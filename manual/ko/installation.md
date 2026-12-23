@@ -4,25 +4,30 @@
 
 ## 준비
 
-Docker Engine과 Compose 플러그인이 필요합니다. 이미지는 AMD64·ARM64를 지원하며 Docker가 서버에 맞는 이미지를 선택합니다.
+Docker와 Compose가 설치된 PC나 서버가 필요합니다. 터미널에서 `docker compose version`으로 확인하세요. Docker는 서버에 맞는 AMD64 또는 ARM64 이미지를 내려받습니다.
 
 ## Docker Compose
 
-서버에서 실행합니다.
+새로 설치할 때 빈 폴더에서 다음 명령을 실행하세요. 기존 설치에는 [업데이트 안내](operations.md#업데이트)를 사용하세요.
 
 ```bash
 mkdir -p duet-ledger
 cd duet-ledger
 curl -fL https://raw.githubusercontent.com/daytivehq/duet-ledger/main/compose.yaml -o compose.yaml
+curl -fL https://raw.githubusercontent.com/daytivehq/duet-ledger/main/.env.example -o .env.example
 docker compose up -d
 docker compose ps
 ```
 
-`http://localhost:18088`에서 첫 계정을 만듭니다. 이 파일은 기본적으로 서버 내부(`127.0.0.1`)에서만 접속할 수 있습니다.
+1. 서버와 같은 PC의 브라우저에서 `http://localhost:18088`을 엽니다.
+2. 첫 계정을 만듭니다. 이 계정이 관리자이며 개인 가계부가 함께 만들어집니다.
+3. 로그인한 뒤 [계좌를 만들고 첫 지출을 기록합니다](usage.md#첫-지출-기록하기).
+
+서버가 다른 PC에 있다면 아래 접속 주소 설정을 먼저 확인하세요. 인터넷에 공개하기 전 첫 관리자 계정을 만드세요.
 
 ## 접속 주소와 포트
 
-Compose 파일과 같은 폴더에 `.env` 파일을 만들고 필요한 값을 설정합니다. 설치 폴더는 원하는 위치를 사용하면 됩니다.
+기본 주소는 서버 자체에서만 열립니다. 다른 기기에서 접속하거나 포트를 바꾸려면 Compose 파일이 있는 폴더에서 `cp .env.example .env`를 실행하고 필요한 값만 수정하세요. 이미 `.env`가 있으면 기존 파일을 편집하세요.
 
 | 변수                          | 용도                                        |
 | ----------------------------- | ------------------------------------------- |

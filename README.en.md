@@ -2,32 +2,17 @@
 
 [한국어](README.md) · [Manual](manual/en/index.md) · [Changelog](CHANGELOG.en.md) · [Android app](android/README.md)
 
-A Docker-based personal and shared finance app. Manage multiple ledgers with one account and share entire ledgers or selected accounts.
+Duet Ledger is a personal and family budgeting app you run on your own server. Record transactions yourself, track cash, cards and bank accounts, and share selected ledgers or accounts with your family.
 
-- Income, expenses, transfers, search, calendar, statistics and receipts
-- Viewer/editor permissions, multiple currencies, Korean and English
-- Mobile web, PWA, offline records and edits with reconnection sync
-- REST API and MCP
-- One container with SQLite, server backup and restore
+- Record expenses, income and transfers. Review monthly activity and statistics.
+- On a phone, enter transactions with the bottom **+** button. Scope buttons for all, personal and shared records appear when you use sharing.
+- Attach a receipt photo or enable [Receipt AI](manual/en/receipt-ai.md) to fill in an expense from the amount, date and payment time on the receipt.
 
-For personal use, no sharing setup is needed. To share, invite each person using their own account. Automatic bank connections are not supported. [Offline records and synchronization](manual/en/offline.md) are available; reopening the app offline requires HTTPS.
+## Getting started
 
-## Installation
+**If someone gave you a server address**, open it in your browser and sign in. Ask the server operator how to join if you need an account. Once signed in, [record your first expense](manual/en/usage.md#record-your-first-expense).
 
-Check [Releases](https://github.com/daytivehq/duet-ledger/releases) to confirm that the image for your chosen version has been published. Run on the server and open `http://localhost:18088`:
-
-```bash
-mkdir -p duet-ledger
-cd duet-ledger
-curl -fL https://raw.githubusercontent.com/daytivehq/duet-ledger/main/compose.yaml -o compose.yaml
-docker compose up -d
-```
-
-Compose resolves `${…}` settings when it runs. Use `.env` to change the port and listen address.
-
-**The first account becomes the administrator.** Create it on a trusted network before public exposure. See [Installation](manual/en/installation.md) for remote access, ports and HTTPS.
-
-For an existing installation, follow [Updating](manual/en/operations.md#updating): back up your data, then change the image version. Check [Releases](https://github.com/daytivehq/duet-ledger/releases) for published versions.
+**If you want to run a server**, you need Docker and Compose. The current stable version is [v0.8.3](https://github.com/daytivehq/duet-ledger/releases/tag/v0.8.3). Follow the [installation guide](manual/en/installation.md) or back up and [update an existing installation](manual/en/operations.md#updating).
 
 ## Manuals
 

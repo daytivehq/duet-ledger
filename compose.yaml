@@ -1,9 +1,11 @@
+# Installation and connection settings: https://github.com/daytivehq/duet-ledger/blob/main/manual/en/installation.md
 name: duet-ledger
 services:
   duet-ledger:
     container_name: duet-ledger
     image: ${DUET_LEDGER_IMAGE:-ghcr.io/daytivehq/duet-ledger:0.8.3}
     restart: unless-stopped
+    # Local access by default. Set DUET_LEDGER_BIND in .env for LAN access.
     ports:
       - "${DUET_LEDGER_BIND:-127.0.0.1}:${DUET_LEDGER_PORT:-18088}:8080"
     extra_hosts:
@@ -16,6 +18,7 @@ services:
       DUET_LEDGER_TRUSTED_PROXIES: ${DUET_LEDGER_TRUSTED_PROXIES:-}
       DUET_LEDGER_DATA_DIR: /data
       DUET_LEDGER_LISTEN: 0.0.0.0:8080
+    # Keep this volume when updating or recreating the container.
     volumes:
       - duet-ledger-data:/data
     read_only: true

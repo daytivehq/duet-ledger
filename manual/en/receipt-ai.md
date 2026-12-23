@@ -55,13 +55,7 @@ DUET_LEDGER_RECEIPT_AI_BASE_URL=https://ai.example.com/v1
 
 The Ollama address field accepts private hosts on port 11434. Set a different port in the server environment. A trailing `/v1` is removed for Ollama. Duet appends `/chat/completions` to the base URL for **OpenAI compatible**. The server must accept [Chat Completions image input](https://docs.ollama.com/api/openai-compatibility) and return text. HTTPS is required for compatible APIs using a key.
 
-For development, edit `.env.dev` in the project directory and apply it to the development service with this command.
-
-```sh
-docker compose --env-file .env.dev -f compose.dev.yaml up -d --build --wait
-```
-
-For a regular installation, check the service’s `.env` and Compose `environment` entries, then recreate the container using the [operations guide](operations.md).
+Edit `.env` beside your Compose file and apply the changes with `docker compose up -d`. Keep the defaults if you do not use a separate server.
 
 ## First receipt
 
