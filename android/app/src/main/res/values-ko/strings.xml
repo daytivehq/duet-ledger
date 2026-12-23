@@ -22,4 +22,6 @@
     <string name="webview_update">앱에서 파일을 저장하려면 Android 시스템 WebView를 업데이트해 주세요.</string>
     <string name="download_update">앱에서 파일을 저장하려면 듀엣 가계부 서버를 업데이트해 주세요.</string>
     <string name="external_unavailable">이 링크를 열 수 있는 앱이 없어요.</string>
+    <string name="app_version">앱 버전 %1$s</string>
+    <string name="photo_error">사진을 처리하지 못했어요. 다른 사진을 선택하거나 JPG·PNG로 저장한 뒤 다시 시도하세요.</string>
 </resources>

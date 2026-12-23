@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
                 when {
                     settingsOpen && server != null -> closeConnection()
                     !failed && view != null && view.canGoBack() -> view.goBack()
+                    // Keep the page alive when Back is pressed during receipt analysis.
+                    !failed && view != null -> moveTaskToBack(true)
                     else -> finish()
                 }
             }
@@ -273,6 +275,11 @@ class MainActivity : ComponentActivity() {
             setSelectAllOnFocus(true)
         }
         column.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        column.addView(TextView(this).apply {
+            text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
+            setTextColor(getColor(R.color.muted))
+            textSize = 13f
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         fun connect() {
             val address = ServerAddress.parse(field.text.toString(), BuildConfig.DEBUG)
             if (address == null) {

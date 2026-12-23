@@ -37,6 +37,7 @@ internal class AppFiles(
     private var receiving = false
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var pickerOpen = false
+    private var choosingPhoto = false
     private var cameraFile: File? = null
     private var closed = false
     private var transfer: Transfer? = null // Accessed on the file worker.
@@ -53,7 +54,10 @@ internal class AppFiles(
             if (clip != null) List(clip.itemCount) { clip.getItemAt(it).uri } else listOfNotNull(intent.data)
         }
         val safeFiles = files.filter { it?.scheme == "content" && it.authority != cameraAuthority }.filterNotNull()
-        finishChoose(safeFiles.toTypedArray().takeIf { it.isNotEmpty() })
+        if (choosingPhoto) {
+            val selected = safeFiles.singleOrNull()
+            if (selected == null) finishChoose(null) else preparePhoto(selected)
+        } else finishChoose(safeFiles.toTypedArray().takeIf { it.isNotEmpty() })
     }
 
     private val camera = activity.registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
@@ -61,7 +65,7 @@ internal class AppFiles(
         val file = cameraFile
         cameraFile = null
         if (saved && file != null && file.length() > 0 && chooser != null) {
-            finishChoose(arrayOf(FileProvider.getUriForFile(activity, cameraAuthority, file)))
+            preparePhoto(FileProvider.getUriForFile(activity, cameraAuthority, file), file)
         } else {
             file?.delete()
             finishChoose(null)
@@ -106,7 +110,8 @@ internal class AppFiles(
         chooser = callback
         val types = params.acceptTypes.filter { it.contains('/') }
         val image = types.isNotEmpty() && types.all { it.startsWith("image/") }
-        if (image && params.mode == WebChromeClient.FileChooserParams.MODE_OPEN) {
+        choosingPhoto = image && params.mode == WebChromeClient.FileChooserParams.MODE_OPEN
+        if (choosingPhoto) {
             AlertDialog.Builder(activity)
                 .setTitle(R.string.photo_title)
                 .setItems(arrayOf(activity.getString(R.string.photo_camera), activity.getString(R.string.photo_choose))) { _, option ->
@@ -151,9 +156,36 @@ internal class AppFiles(
         }
     }
 
+    private fun preparePhoto(uri: Uri, capture: File? = null) {
+        val pending = chooser ?: return
+        pickerOpen = true
+        worker.execute {
+            val prepared = runCatching { ReceiptPhoto.prepare(activity.contentResolver, uri, cameraDirectory) }
+            val converted = prepared.getOrNull()
+            activity.runOnUiThread {
+                pickerOpen = false
+                if (closed || chooser !== pending) {
+                    converted?.delete()
+                    capture?.delete()
+                    return@runOnUiThread
+                }
+                if (prepared.isFailure) {
+                    capture?.delete()
+                    notify(R.string.photo_error)
+                    finishChoose(null)
+                } else {
+                    if (converted != null) capture?.delete()
+                    val selected = converted?.let { FileProvider.getUriForFile(activity, cameraAuthority, it) } ?: uri
+                    finishChoose(arrayOf(selected))
+                }
+            }
+        }
+    }
+
     private fun finishChoose(result: Array<Uri>?) {
         val callback = chooser
         chooser = null
+        choosingPhoto = false
         callback?.onReceiveValue(result)
     }
 
