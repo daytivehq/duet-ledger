@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-const draftJSON = `{"title":"Market","date":"2026-12-20","amount":"1500","currency":"KRW","category":"food","certain":true}`
+const draftJSON = `{"title":"Market","date":"2026-12-20","amount":"1500","currency":"KRW","category":"food","total_line":"결제금액 1,500원","payment":"regular","discount":"none","certain":true}`
 
 func TestReceiptAI(t *testing.T) {
 	var calls atomic.Int32
@@ -35,6 +35,7 @@ func TestReceiptAI(t *testing.T) {
 	a, _, c := newTestApp(t)
 	account := c.account(c.personalLedger(), "개발", "bank", "KRW", "0")
 	path := "/accounts/" + account + "/receipt-analysis"
+	retry := false
 	upload := func(c *testClient, path string, status int) receiptDraft {
 		t.Helper()
 		var b bytes.Buffer
@@ -45,6 +46,9 @@ func TestReceiptAI(t *testing.T) {
 		req, _ := http.NewRequest("POST", c.server.URL+"/api"+path, &b)
 		req.Header.Set("X-CSRF-Token", c.csrf)
 		req.Header.Set("X-Receipt-Provider", "ollama")
+		if retry {
+			req.Header.Set("X-Receipt-Retry", "1")
+		}
 		req.Header.Set("Content-Type", m.FormDataContentType())
 		res, err := c.http.Do(req)
 		if err != nil {
@@ -93,6 +97,11 @@ func TestReceiptAI(t *testing.T) {
 	if d.Title != "Market" || d.Duplicate || !d.Certain {
 		t.Fatal(d)
 	}
+	retry = true
+	if upload(c, path, 200).Certain {
+		t.Fatal("automatic retry")
+	}
+	retry = false
 	in := txInput(account, "expense", "1500")
 	in.Title = "Market"
 	in.Date = "2026-12-20"
@@ -111,18 +120,78 @@ func TestReceiptAI(t *testing.T) {
 	}
 	c.send("PUT", settings, receiptAIConfig{}, 200, nil)
 	upload(c, path, 403)
-	if calls.Load() != 4 {
+	if calls.Load() != 5 {
 		t.Fatal(calls.Load())
 	}
 }
 
 func TestReceiptDraftValidation(t *testing.T) {
-	for _, pair := range [][2]string{{"1500", "-1"}, {"1500", "0"}, {"1500", "1.01"}, {"12-20", "02-31"}, {"KRW", "XXX"}} {
-		if _, err := parseReceiptDraft(strings.Replace(draftJSON, pair[0], pair[1], 1)); err == nil {
-			t.Fatal(pair)
+	for _, pair := range [][2]string{{"1500", "-1"}, {"1500", "0"}, {"1500", "1.01"}, {"12-20", "02-31"}, {"KRW", "XXX"}, {"food", "opening_balance"}, {"Market", ""}, {"regular", "discount"}, {"regular", "void"}, {"none", "10%"}, {"결제금액", "할인"}, {"1,500원", "1,000원"}, {"food", "other"}, {"1500", "{₩1,500원}"}} {
+		d, err := parseReceiptDraft(strings.Replace(draftJSON, pair[0], pair[1], 1))
+		if err != nil || d.Certain {
+			t.Fatal(pair, d, err)
+		}
+		if pair[0] == "1500" && pair[1] != "{₩1,500원}" && d.Amount != "" {
+			t.Fatal("invalid amount retained", d)
 		}
 	}
-	if d, err := parseReceiptDraft(strings.Replace(draftJSON, "food", "opening_balance", 1)); err != nil || d.Certain || d.Category != "" {
-		t.Fatal(d, err)
+	for _, pair := range [][2]string{{`"1500"`, "1500"}, {`"1500"`, `""`}, {"1,500원", "0원"}, {"1,500원", "15 00원"}} {
+		d, err := parseReceiptDraft(strings.Replace(draftJSON, pair[0], pair[1], 1))
+		if err != nil || d.Title != "Market" || d.Certain {
+			t.Fatal(pair, d, err)
+		}
+		if pair[1] == "1500" && d.Amount != "1500" || (pair[1] == "0원" || pair[1] == `""`) && d.Amount != "" {
+			t.Fatal(pair, d)
+		}
+	}
+	for _, raw := range []string{"{1500}", "₩1,500", "1,500 원", "{₩1,500원}"} {
+		if receiptAmount(raw, "KRW") != "1500" {
+			t.Fatal(raw)
+		}
+	}
+	for _, raw := range []string{"1,50", "{120", "-500원", "1,500 2,000", "1.5", "(1200)", "000"} {
+		if receiptAmount(raw, "KRW") != "" {
+			t.Fatal(raw)
+		}
+	}
+	if receiptAmount("1,500", "USD") != "" {
+		t.Fatal("ambiguous decimal")
+	}
+	if !matchesReceiptTotal("Total: $12.50", "12.50", "USD") || matchesReceiptTotal("subtotal 12.50", "12.50", "USD") {
+		t.Fatal("label")
+	}
+	for _, raw := range []string{"", "null", "{}", "not a receipt", `{"currency":"KRW","amount":"0"}`} {
+		if _, err := parseReceiptDraft(raw); err == nil {
+			t.Fatal(raw)
+		}
+	}
+}
+
+func TestReceiptPreviewSizeAndDigest(t *testing.T) {
+	var b bytes.Buffer
+	w := multipart.NewWriter(&b)
+	f, _ := w.CreateFormFile("file", "test.png")
+	if err := png.Encode(f, image.NewRGBA(image.Rect(0, 0, 1000, 2000))); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+	var digest string
+	for _, limit := range []int{0, 1100, 1600} {
+		req := httptest.NewRequest("POST", "/", bytes.NewReader(b.Bytes()))
+		req.Header.Set("Content-Type", w.FormDataContentType())
+		img, err := prepareReceipt(req, limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if digest == "" {
+			digest = img.digest
+		}
+		cfg, _, err := image.DecodeConfig(bytes.NewReader(img.data))
+		if limit == 0 {
+			limit = 2000
+		}
+		if err != nil || img.digest != digest || cfg.Height != limit || cfg.Width != limit/2 {
+			t.Fatal(cfg, err)
+		}
 	}
 }

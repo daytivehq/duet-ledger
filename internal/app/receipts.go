@@ -48,6 +48,10 @@ type preparedReceipt struct {
 // Decode and normalize images before taking the mutation lock. The handler
 // repeats account authorization before attaching the resulting bytes.
 func prepareReceiptUpload(r *http.Request) (preparedReceipt, error) {
+	return prepareReceipt(r, 0)
+}
+
+func prepareReceipt(r *http.Request, analysisLimit int) (preparedReceipt, error) {
 	if err := r.ParseMultipartForm(6 << 20); err != nil {
 		return preparedReceipt{}, bad("사진을 읽지 못했어요. 5MB 이하의 JPG·PNG 사진을 골라주세요.")
 	}
@@ -86,7 +90,17 @@ func prepareReceiptUpload(r *http.Request) (preparedReceipt, error) {
 		return preparedReceipt{}, err
 	}
 	digest := sha256.Sum256(normalized.Bytes())
-	return preparedReceipt{data: normalized.Bytes(), digest: hex.EncodeToString(digest[:])}, nil
+	data := normalized.Bytes()
+	if analysisLimit > 0 {
+		small, err := analysisImage(flat, analysisLimit)
+		if err != nil {
+			return preparedReceipt{}, err
+		}
+		if small != nil {
+			data = small
+		}
+	}
+	return preparedReceipt{data: data, digest: hex.EncodeToString(digest[:])}, nil
 }
 func withReceiptUpload(r *http.Request, upload preparedReceipt) {
 	*r = *r.WithContext(context.WithValue(r.Context(), receiptUploadKey{}, upload))

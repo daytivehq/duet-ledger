@@ -13,6 +13,7 @@ export type ReceiptDraft = {
   category: string;
   certain: boolean;
   duplicate: boolean;
+  review: boolean;
 };
 
 const providers = {
@@ -494,6 +495,7 @@ export function ReceiptPreview({
   analyzing,
   notice,
   retake,
+  retry,
   busy,
   keep,
 }: {
@@ -501,6 +503,7 @@ export function ReceiptPreview({
   analyzing: boolean;
   notice: string;
   retake: (f: File) => void;
+  retry: () => void;
   busy: boolean;
   keep: boolean;
 }) {
@@ -518,6 +521,14 @@ export function ReceiptPreview({
         </a>
       )}
       <div>
+        <button
+          className="receipt-button"
+          type="button"
+          disabled={busy}
+          onClick={retry}
+        >
+          {msg("다시 분석")}
+        </button>
         <label className="receipt-button">
           <span>{msg("다시 촬영 · 사진 변경")}</span>
           <input

@@ -147,7 +147,10 @@ export function EntryDialog(
   );
   const [rate, setRate] = useState(tx?.exchange_rate || "");
   const foreign =
-    kind !== "transfer" && !!account && inputCurrency !== account.currency;
+    kind !== "transfer" &&
+    !!account &&
+    !!inputCurrency &&
+    inputCurrency !== account.currency;
   useEffect(() => {
     if (kind === "transfer") {
       setInputCurrency(account?.currency || "KRW");
@@ -213,7 +216,7 @@ export function EntryDialog(
     kind === "expense" &&
     account &&
     p.user.receipt_ai;
-  function analyze(photo: File, automatic = false) {
+  function analyze(photo: File, automatic = false, retry = false) {
     if (!canAnalyze || !account) return;
     const error = photoError(photo);
     if (error) {
@@ -225,14 +228,20 @@ export function EntryDialog(
       return;
     }
     const hasInput = !!(title || amount || note);
+    const fillOnly =
+      retry && !(title && amount && date && inputCurrency && category);
     if (
+      !fillOnly &&
       hasInput &&
       !confirm(msg("분석 결과로 내용, 날짜, 금액과 분류를 변경할까요?"))
     )
       return;
     void task.run(async () => {
       setFile(photo);
-      if (!automatic && hasInput) {
+      if (!retry) {
+        setDate("");
+        setClock("");
+        setInputCurrency("");
         setTitle("");
         setAmount("");
         setCategory("");
@@ -243,23 +252,55 @@ export function EntryDialog(
       body.append("file", photo);
       const draft = await api<ReceiptDraft>(
         `/accounts/${account.id}/receipt-analysis`,
-        { method: "POST", body, headers: { "X-Receipt-Provider": canAnalyze } },
+        {
+          method: "POST",
+          body,
+          headers: {
+            "X-Receipt-Provider": canAnalyze,
+            ...(retry ? { "X-Receipt-Retry": "1" } : {}),
+          },
+        },
       ).finally(() => setAnalyzing(false));
       const matched =
         prefs?.categorize &&
         choices.some((c) => c.code === draft.category && !c.hidden);
-      setTitle(draft.title);
-      setDate(draft.date);
-      setClock("");
-      setAmount(draft.amount);
-      setInputCurrency(draft.currency);
-      setCategory(matched ? draft.category : "");
-      if (draft.duplicate) {
-        setNotice(
+      const nextTitle = (fillOnly && title) || draft.title;
+      const nextDate = (fillOnly && date) || draft.date;
+      const nextCurrency = (fillOnly && inputCurrency) || draft.currency;
+      const nextAmount =
+        (fillOnly && amount) ||
+        (nextCurrency === draft.currency ? draft.amount : "");
+      const nextCategory =
+        (fillOnly && category) || (matched ? draft.category : "");
+      setTitle(nextTitle);
+      setDate(nextDate);
+      setAmount(nextAmount);
+      setInputCurrency(nextCurrency);
+      setCategory(nextCategory);
+      const missing = [
+        !nextTitle && msg("내용"),
+        !nextDate && msg("날짜"),
+        !nextAmount && msg("금액"),
+        !nextCurrency && msg("통화"),
+        !nextCategory && msg("분류"),
+      ].filter(Boolean);
+      const warnings = [];
+      if (draft.duplicate)
+        warnings.push(
           msg(
             "같은 사진 또는 상호·날짜·금액이 일치하는 지출이 있어요. 중복인지 확인해 주세요.",
           ),
         );
+      if (draft.review)
+        warnings.push(
+          msg("할인·취소 여부와 최종 결제 금액을 영수증에서 확인해 주세요."),
+        );
+      if (missing.length)
+        warnings.push(
+          msg("직접 입력할 항목은 {0}입니다.", [missing.join(", ")]),
+        );
+      if (warnings.length) {
+        setNotice(warnings.join(" "));
       } else if (
         automatic &&
         prefs?.automatic &&
@@ -560,6 +601,7 @@ export function EntryDialog(
               keep={keep}
               notice={notice}
               retake={(f) => analyze(f)}
+              retry={() => analyze(file, false, true)}
             />
             <ErrorText error={task.error} />
           </>
@@ -598,11 +640,17 @@ export function EntryDialog(
           <div className="entry-amount-wrap">
             <select
               id="entry-currency"
+              required
               aria-label={msg("입력 통화")}
               value={kind === "transfer" ? account?.currency : inputCurrency}
               disabled={kind === "transfer"}
               onChange={(e) => setInputCurrency(e.target.value)}
             >
+              {!inputCurrency && (
+                <option value="" disabled>
+                  {msg("통화")}
+                </option>
+              )}
               {[
                 ...new Set([
                   p.user.default_currency || "KRW",
@@ -610,8 +658,10 @@ export function EntryDialog(
                     r.from,
                     r.to,
                   ]),
-                  inputCurrency,
-                  ...(kind === "transfer" && account ? [account.currency] : []),
+                  ...(inputCurrency ? [inputCurrency] : []),
+                  ...((kind === "transfer" || receiptMode) && account
+                    ? [account.currency]
+                    : []),
                 ]),
               ].map((code) => (
                 <option key={code}>{code}</option>

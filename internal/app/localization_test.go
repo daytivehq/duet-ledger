@@ -96,6 +96,13 @@ func TestServerEnglishCatalogCoversSystemMessages(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// These are OCR inputs and patterns, never displayed as UI messages.
+			if file == "receipt_ai.go" {
+				switch text {
+				case receiptPrompt, totalLine.String(), "원", "영수증", "포장":
+					return true
+				}
+			}
 			if strings.ContainsFunc(text, func(char rune) bool { return unicode.Is(unicode.Hangul, char) }) {
 				if englishMessages[text] == "" {
 					t.Errorf("Missing translation in %s: %s", file, text)

@@ -207,7 +207,7 @@ func (a *App) ollamaModels(w http.ResponseWriter, r *http.Request, u *User) erro
 }
 
 // Keep amounts as decimal strings so currency validation never uses floats.
-var receiptSchema = json.RawMessage(`{"type":"object","required":["title","date","currency","amount","category","certain"],"properties":{"title":{"type":"string"},"date":{"type":"string"},"currency":{"type":"string"},"amount":{"type":"string"},"category":{"type":"string"},"certain":{"type":"boolean"}}}`)
+var receiptSchema = json.RawMessage(`{"type":"object","required":["title","date","currency","total_line","discount","amount","category","payment","certain"],"properties":{"title":{"type":"string"},"date":{"type":"string"},"currency":{"type":"string"},"total_line":{"type":"string"},"discount":{"type":"string"},"amount":{"type":"string"},"category":{"type":"string"},"payment":{"type":"string","enum":["regular","discount","void","unclear"]},"certain":{"type":"boolean"}}}`)
 
 func (c receiptAIConfig) ollamaChat(ctx context.Context, encoded, prompt string) (string, error) {
 	base := ollamaURL(c.OllamaURL)
@@ -215,7 +215,7 @@ func (c receiptAIConfig) ollamaChat(ctx context.Context, encoded, prompt string)
 		return "", errOllamaAddress
 	}
 	payload := map[string]any{"model": c.Model, "stream": false, "think": false, "messages": []any{map[string]any{"role": "user", "content": prompt, "images": []string{encoded}}}}
-	if prompt == receiptPrompt {
+	if prompt == receiptPrompt || prompt == retryPrompt {
 		payload["format"] = receiptSchema
 		payload["options"] = map[string]int{"temperature": 0}
 	}

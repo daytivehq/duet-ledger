@@ -70,6 +70,10 @@ For a regular installation, check the service’s `.env` and Compose `environmen
 3. On the ledger page, select **Add receipt** next to Quick entry on desktop or use the camera button above **+** on mobile. Selecting a JPG or PNG starts analysis immediately. Use a clear photo up to 5 MB and 16 megapixels. Convert HEIC first.
 4. Check the preview and fields. Use **Retake or replace photo** if needed. Add a time if desired and choose **Save transaction**. Photos kept in shared accounts are shared too.
 
+**If only some fields were read**, fill in the missing details or select **Analyze again**. When fields are missing, existing entries are preserved. If all fields are filled in, confirm before replacing them. A retry sends the same photo again, may incur another charge and always requires review.
+
+The image sent for analysis is limited to 1,100 pixels on the longer side, or 1,600 on retry. Small photos are never enlarged. This does not change the resolution of the attachment saved with the transaction.
+
 **Quick entry** attaches photos without sending them for AI analysis.
 
 **Discount example** · On December 20, 2026, you bought groceries at Hanbit Market. A 3,000 KRW coupon reduced the 32,000 KRW subtotal. You handed over 30,000 KRW and received 1,000 KRW in change. The expense is **29,000 KRW**.
@@ -91,6 +95,8 @@ Select a mode in **Settings → Receipt processing**.
 - Turn off **Keep receipt photos** to analyze without attaching the image to the transaction.
 
 Review is required when the default payment account is missing or unavailable in the current ledger, the currency differs, the date is in the future, the category cannot be matched or the result is uncertain. **Recognition errors are still possible.** Review refunds and cancellations manually.
+
+Review is required for detected discounts or cancellations, the Other category, or when the model's transcription of the total line cannot confirm the amount. Zero and void payments leave the amount blank. Close the form without recording an expense if nothing was paid.
 
 An identical photo or a matching merchant, date and amount in the same account pauses automatic saving. Check the existing record and close the form if it is a duplicate. New shots, other accounts and unsynced entries may escape detection. Attaching a photo via the [REST API](api.md) does not trigger analysis.
 

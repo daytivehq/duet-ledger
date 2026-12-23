@@ -454,6 +454,7 @@ describe("영수증 AI", () => {
     automatic = false,
     keep_photo = true,
     payment = "a1",
+    draft: Record<string, unknown> = {},
   ) {
     const p = props();
     vi.mocked(post).mockResolvedValue({ id: "expense" });
@@ -471,6 +472,7 @@ describe("영수증 AI", () => {
           currency: "USD",
           certain,
           duplicate,
+          ...draft,
         } as any;
       return {} as any;
     });
@@ -521,6 +523,41 @@ describe("영수증 AI", () => {
         .mocked(api)
         .mock.calls.some(([path]) => path.endsWith("receipt-analysis")),
     ).toBe(false);
+  });
+  it("부분 인식 후 다시 분석하면 기존 값을 유지하며 자동 저장하지 않는다", async () => {
+    const actor = userEvent.setup();
+    setup(false, true, true, true, "a1", {
+      amount: "",
+      currency: "",
+      date: "",
+    });
+    await screen.findByText(/직접 입력할 항목/);
+    expect(screen.getByDisplayValue("Market")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+    vi.mocked(api).mockResolvedValueOnce({
+      title: "Other",
+      amount: "42.50",
+      date: "2025-01-01",
+      category: "food",
+      currency: "USD",
+      certain: true,
+    });
+    await actor.click(screen.getByRole("button", { name: "다시 분석" }));
+    await screen.findByDisplayValue("42.50");
+    expect(screen.getByDisplayValue("Market")).toBeTruthy();
+    expect(screen.getByDisplayValue("2025-01-01")).toBeTruthy();
+    expect(api).toHaveBeenCalledWith(
+      "/accounts/a1/receipt-analysis",
+      expect.objectContaining({
+        headers: expect.objectContaining({ "X-Receipt-Retry": "1" }),
+      }),
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("금액 검토가 필요하면 자동 저장을 멈춘다", async () => {
+    setup(false, true, true, true, "a1", { review: true });
+    await screen.findByText(/최종 결제 금액/);
+    expect(post).not.toHaveBeenCalled();
   });
   it("등록은 즉시 분석하고 기본은 검토 후 저장한다", async () => {
     setup();

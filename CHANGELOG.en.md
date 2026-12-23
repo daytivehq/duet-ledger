@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.8.1 · 2026-12-23
+
+- Improved Korean receipt processing. Keep readable fields, see which details need input and retry using a higher resolution copy of the same photo.
+- Pause automatic saving for detected discounts, cancellations and unverified totals. Retries always require review.
+
 ## 0.8.0 · 2026-12-22
 
 - Administrators can set the Ollama address, discover local vision models and diagnose connection failures. Added an optional socket bridge for native Ollama on Fedora.
