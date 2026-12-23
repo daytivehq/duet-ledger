@@ -1,4 +1,7 @@
 {
+  "영수증 저장 중…": "Saving receipt…",
+  "영수증 처리에 실패했어요.": "Receipt processing failed.",
+  "영수증 확인이 필요해요.": "Receipt needs review.",
   "다시 분석": "Analyze again",
   "할인·취소 여부와 최종 결제 금액을 영수증에서 확인해 주세요.": "Check the receipt for discounts, cancellations and the final amount paid.",
   "직접 입력할 항목은 {0}입니다.": "Fill in the following fields: {0}.",
@@ -807,7 +810,7 @@
   "분석 후 자동 저장": "Save automatically after analysis",
   "영수증 기본 결제 계좌": "Default payment account for receipts",
   "등록할 때 확인": "Review on entry",
-  "기본 결제 계좌에 바로 기록해요. 계좌를 사용할 수 없거나 중복·외화·불확실한 결과는 먼저 확인해요. 자동 저장 시 분류와 중복 확인은 항상 켜져요.": "Saves to the default payment account. Review is required for unavailable accounts, possible duplicates, foreign currency or uncertain results. Automatic saving always enables categorization and duplicate checks.",
+  "창을 띄우지 않고 분석해요. 완료될 때까지 이 탭을 열어 두세요. 기본 계좌가 없거나 중복·외화·불확실한 결과는 알림에서 확인하세요. 자동 분류와 중복 확인은 항상 켜져요.": "Keep this tab open while the receipt is processed in the background. Use the notification to review uncertain results, duplicates, foreign currency or a missing default account. Categorization and duplicate checks stay on.",
   "카테고리 자동 분류": "Suggest a category",
   "중복 영수증 확인": "Check for duplicate receipts",
   "영수증 사진 보관": "Keep receipt photos",

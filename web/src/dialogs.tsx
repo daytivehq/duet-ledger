@@ -61,6 +61,7 @@ export function EntryDialog(
     transaction?: Transaction;
     accountId?: string;
     receipt?: File;
+    background?: { review: () => void; hidden: boolean };
     onAutomaticSave?: (id: string, label: string) => void;
   },
 ) {
@@ -195,6 +196,13 @@ export function EntryDialog(
   );
   const [file, setFile] = useState<File | null>(p.receipt || null);
   const started = useRef(false);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const keep = !receiptMode || prefs?.keep_photo !== false;
   const [notice, setNotice] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
@@ -229,7 +237,7 @@ export function EntryDialog(
     }
     const hasInput = !!(title || amount || note);
     const fillOnly =
-      retry && !(title && amount && date && inputCurrency && category);
+      retry && !(title && amount && date && clock && inputCurrency && category);
     if (
       !fillOnly &&
       hasInput &&
@@ -261,6 +269,7 @@ export function EntryDialog(
           },
         },
       ).finally(() => setAnalyzing(false));
+      if (!active.current) return;
       const matched =
         prefs?.categorize &&
         choices.some((c) => c.code === draft.category && !c.hidden);
@@ -274,6 +283,10 @@ export function EntryDialog(
         (fillOnly && category) || (matched ? draft.category : "");
       setTitle(nextTitle);
       setDate(nextDate);
+      setClock(
+        (fillOnly && clock) ||
+          (nextDate === draft.date ? draft.time || "" : ""),
+      );
       setAmount(nextAmount);
       setInputCurrency(nextCurrency);
       setCategory(nextCategory);
@@ -336,6 +349,7 @@ export function EntryDialog(
       removedPhotos,
     }),
     task.busy,
+    !!p.background,
   );
   function closeEntry() {
     if (canLeaveEntry()) p.close();
@@ -504,7 +518,7 @@ export function EntryDialog(
         ? {
             kind: "expense",
             date: draft.date,
-            time: "",
+            time: draft.time || "",
             timezone: p.user.timezone,
             ledger_id: p.selectedLedger || "",
             amount: toMinor(draft.amount, account.scale),
@@ -566,6 +580,38 @@ export function EntryDialog(
       await p.refresh();
     }
     complete(id);
+  }
+  if (p.background) {
+    if (p.background.hidden) return null;
+    const working = !started.current || task.busy;
+    return (
+      <div
+        className="toast visible receipt-saved receipt-progress"
+        role="status"
+      >
+        {working ? (
+          <>
+            <Icon name="loader" className="spin" />
+            <span>
+              {!started.current || analyzing
+                ? msg("영수증 분석 중…")
+                : msg("영수증 저장 중…")}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>
+              {task.error
+                ? msg("영수증 처리에 실패했어요.")
+                : msg("영수증 확인이 필요해요.")}
+            </span>
+            <button type="button" onClick={p.background.review}>
+              {msg("영수증 확인")}
+            </button>
+          </>
+        )}
+      </div>
+    );
   }
   return (
     <Modal

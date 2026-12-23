@@ -195,3 +195,28 @@ func TestReceiptPreviewSizeAndDigest(t *testing.T) {
 		}
 	}
 }
+
+func TestReceiptPurchaseTime(t *testing.T) {
+	for input, want := range map[string]string{
+		"": "", "0:07": "00:07", "09:04:59": "09:04", "12:19": "12:19", "23:59:59": "23:59",
+		"24:00": "", "12:60": "", "11:24:61": "", "12:35-14:51": "", "unknown": "",
+	} {
+		got, err := parseReceiptDraft(strings.Replace(draftJSON, `"date":`, `"time":"`+input+`","date":`, 1))
+		if err != nil || got.Time != want || got.Amount != "1500" {
+			t.Errorf("%q got time %q want %q err %v", input, got.Time, want, err)
+		}
+	}
+}
+
+func TestReceiptIgnoresScheduleTimes(t *testing.T) {
+	for _, tc := range []struct{ category, label, want string }{
+		{"transport", "출발", ""}, {"transport", "arrival", ""}, {"transport", "", ""}, {"other", "상영시간", ""}, {"transport", "승인시각", "13:07"}, {"food", "판매", "13:07"},
+	} {
+		raw := strings.Replace(draftJSON, "food", tc.category, 1)
+		raw = strings.Replace(raw, `"date":`, `"time":"13:07:03","time_label":"`+tc.label+`","date":`, 1)
+		d, err := parseReceiptDraft(raw)
+		if err != nil || d.Time != tc.want {
+			t.Fatal(tc, d, err)
+		}
+	}
+}

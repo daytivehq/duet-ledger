@@ -349,3 +349,109 @@ it.each([
     );
   },
 );
+
+it.each(["save", "review", "error"])(
+  "자동 저장은 다른 입력을 막지 않고 처리한다 (%s)",
+  async (mode) => {
+    const actor = userEvent.setup();
+    const client = {
+      ...user,
+      receipt_ai: "ollama" as const,
+      receipt_preferences: {
+        enabled: true,
+        automatic: true,
+        account: "pay",
+        duplicates: true,
+        categorize: true,
+        keep_photo: false,
+      },
+    };
+    const fallback = vi.mocked(api).getMockImplementation()!;
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (path === "/accounts")
+        return [
+          {
+            id: "pay",
+            name: "카드",
+            kind: "bank",
+            balance: "0",
+            currency: "KRW",
+            scale: 0,
+            role: "owner",
+            archived: false,
+          },
+        ] as any;
+      if (path === "/me") return client as any;
+      if (path.startsWith("/categories"))
+        return [
+          { code: "food", kind: "expense", name: "식비", hidden: false },
+        ] as any;
+      if (path.endsWith("/receipt-analysis")) {
+        await pending;
+        if (mode === "error") throw new Error("연결 실패");
+        return {
+          date: "2025-01-02",
+          time: "12:19",
+          currency: "KRW",
+          amount: "1500",
+          title: "Market",
+          category: "food",
+          certain: mode === "save",
+        } as any;
+      }
+      return fallback(path, options);
+    });
+    vi.mocked(post).mockResolvedValue({ id: "tx" });
+    render(<Application {...appProps()} user={client} />);
+    await screen.findByRole("button", { name: "영수증 등록" });
+    const input = document.querySelector<HTMLInputElement>(
+      "input[type=file][hidden]",
+    )!;
+    await actor.upload(
+      input,
+      new File(["sample"], "test.jpg", { type: "image/jpeg" }),
+    );
+    await screen.findByText("영수증 분석 중…");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await actor.click(screen.getAllByRole("button", { name: "빠른 입력" })[0]);
+    await screen.findByRole("dialog");
+    finish();
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(api)
+          .mock.calls.some(([path]) => path.endsWith("/receipt-analysis")),
+      ).toBe(true),
+    );
+    if (mode === "save")
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          "/transactions",
+          expect.objectContaining({ time: "12:19", amount: "1500" }),
+          "POST",
+          expect.anything(),
+        ),
+      );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await actor.click(screen.getByRole("button", { name: "뒤로가기" }));
+    if (mode === "save") {
+      await screen.findByText(/저장 완료/);
+    } else {
+      await actor.click(
+        await screen.findByRole("button", { name: "영수증 확인" }),
+      );
+      if (mode === "review") await screen.findByDisplayValue("12:19");
+      else await screen.findByText("연결 실패");
+      expect(post).not.toHaveBeenCalled();
+    }
+    expect(
+      vi
+        .mocked(api)
+        .mock.calls.filter(([path]) => path.endsWith("/receipt-analysis")),
+    ).toHaveLength(1);
+  },
+);

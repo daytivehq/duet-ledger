@@ -70,6 +70,8 @@ For a regular installation, check the service’s `.env` and Compose `environmen
 3. On the ledger page, select **Add receipt** next to Quick entry on desktop or use the camera button above **+** on mobile. Selecting a JPG or PNG starts analysis immediately. Use a clear photo up to 5 MB and 16 megapixels. Convert HEIC first.
 4. Check the preview and fields. Use **Retake or replace photo** if needed. Add a time if desired and choose **Save transaction**. Photos kept in shared accounts are shared too.
 
+**Payment time** uses the hours and minutes of the transaction or approval. If missing or unreadable, the field stays blank. Check that the time on a ticket is the purchase time, especially when departure or screening times are printed nearby.
+
 **If only some fields were read**, fill in the missing details or select **Analyze again**. When fields are missing, existing entries are preserved. If all fields are filled in, confirm before replacing them. A retry sends the same photo again, may incur another charge and always requires review.
 
 The image sent for analysis is limited to 1,100 pixels on the longer side, or 1,600 on retry. Small photos are never enlarged. This does not change the resolution of the attachment saved with the transaction.
@@ -95,6 +97,8 @@ Select a mode in **Settings → Receipt processing**.
 - Turn off **Keep receipt photos** to analyze without attaching the image to the transaction.
 
 Review is required when the default payment account is missing or unavailable in the current ledger, the currency differs, the date is in the future, the category cannot be matched or the result is uncertain. **Recognition errors are still possible.** Review refunds and cancellations manually.
+
+With automatic saving, you can navigate or use Quick entry while the current tab processes one receipt at a time. The status appears at the bottom of the screen. If a review is needed or processing fails, open the notification after closing any other dialog. Keep the tab open and avoid refreshing until processing finishes.
 
 Review is required for detected discounts or cancellations, the Other category, or when the model's transcription of the total line cannot confirm the amount. Zero and void payments leave the amount blank. Close the form without recording an expense if nothing was paid.
 

@@ -78,6 +78,7 @@ import {
 
 type ModalState =
   | { kind: "entry"; tx?: Transaction; account?: string; receipt?: File }
+  | { kind: "receipt-review" }
   | { kind: "account"; account?: Account }
   | { kind: "ledgers" }
   | { kind: "detail"; tx: Transaction }
@@ -143,17 +144,24 @@ export function Application({
   const [monthPicker, setMonthPicker] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
   const receiptInput = useRef<HTMLInputElement>(null);
+  // Keep the original scope even if the user moves to another ledger.
+  const [receiptJob, setReceiptJob] = useState<{
+    file: File;
+    ledger: string;
+    accounts: Account[];
+  }>();
+  const reviewing = modal?.kind === "receipt-review";
+  const [toast, setToast] = useState("");
   const [recentReceipt, setRecentReceipt] = useState<{
     id: string;
     label: string;
   }>();
   const receiptAction = useTask();
   useEffect(() => {
-    if (!recentReceipt) return;
+    if (!recentReceipt || modal || toast || monthPicker || invite) return;
     const timer = window.setTimeout(() => setRecentReceipt(undefined), 12000);
     return () => window.clearTimeout(timer);
-  }, [recentReceipt]);
-  const [toast, setToast] = useState("");
+  }, [recentReceipt, modal, toast, monthPicker, invite]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -183,7 +191,12 @@ export function Application({
     const pop = (event: PopStateEvent) => {
       const state = routeRef.current;
       const depth = Number(event.state?.overlay) || 0;
-      if (depth === 0 && state.modal?.kind === "entry" && !canLeaveEntry()) {
+      if (
+        depth === 0 &&
+        (state.modal?.kind === "entry" ||
+          state.modal?.kind === "receipt-review") &&
+        !canLeaveEntry()
+      ) {
         history.go(1);
         return;
       }
@@ -203,6 +216,7 @@ export function Application({
         setCategoryVersion((v) => v + 1);
       }
       if (depth === 0) {
+        if (state.modal?.kind === "receipt-review") setReceiptJob(undefined);
         setModal(null);
         setMonthPicker(false);
         if (state.invite) clearInvite();
@@ -234,6 +248,7 @@ export function Application({
       setCategoryPopup(false);
       setCategoryVersion((v) => v + 1);
     } else {
+      if (reviewing) setReceiptJob(undefined);
       setModal(null);
       setMonthPicker(false);
     }
@@ -424,6 +439,8 @@ export function Application({
       ? sum + BigInt(convertMinor(a.balance, a.currency, currency, factor))
       : sum;
   }, 0n);
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
   const dialogProps: DialogProps = {
     selectedLedger: ledger,
     user,
@@ -445,6 +462,7 @@ export function Application({
     !isSettings &&
     visibleAccounts.some(isWritableAccount);
   function openReceipt() {
+    if (receiptJob) return;
     receiptAction.setError("");
     setRecentReceipt(undefined);
     receiptInput.current?.click();
@@ -572,6 +590,12 @@ export function Application({
   const actionInScope = !compactLayout && !ledger && !isSettings;
   const actionInMobileToolbar =
     compactLayout && page === "accounts" && !display.showPageHeadings;
+  const quickEntry = (
+    <button className="primary-button" onClick={() => openEntry()}>
+      <Icon name="plus" />
+      {msg("빠른 입력")}
+    </button>
+  );
   const primaryAction =
     page === "accounts" ? (
       <button
@@ -581,23 +605,23 @@ export function Application({
         <Icon name="plus" />
         {msg("계좌 만들기")}
       </button>
-    ) : isSettings || (compactLayout && !display.mobileTopEntry) ? null : (
-      <>
-        {showReceipt && !compactLayout && (
-          <button
-            type="button"
-            className="secondary-button receipt-desktop"
-            onClick={openReceipt}
-          >
-            <Icon name="camera" />
-            {msg("영수증 등록")}
-          </button>
-        )}
-        <button className="primary-button" onClick={() => openEntry()}>
-          <Icon name="plus" />
-          {msg("빠른 입력")}
+    ) : isSettings ||
+      (compactLayout && !display.mobileTopEntry) ? null : showReceipt &&
+      !compactLayout ? (
+      <div className="entry-actions">
+        <button
+          type="button"
+          className="secondary-button receipt-desktop"
+          disabled={!!receiptJob}
+          onClick={openReceipt}
+        >
+          <Icon name="camera" />
+          {msg("영수증 등록")}
         </button>
-      </>
+        {quickEntry}
+      </div>
+    ) : (
+      quickEntry
     );
   const accountControls = (
     <div className="header-right">
@@ -1342,7 +1366,7 @@ export function Application({
           <footer className="app-footer">
             <span>{msg("기록이 쌓이면, 일상이 보이니까.")}</span>
             <span>
-              Duet Ledger <span className="footer-dot">·</span> 0.8.1
+              Duet Ledger <span className="footer-dot">·</span> 0.8.2
             </span>
           </footer>
         </div>
@@ -1385,12 +1409,18 @@ export function Application({
                 setToast(msg("인터넷 연결 후 다시 분석해 주세요."));
                 return;
               }
-              setModal({ kind: "entry", receipt: file });
+              if (receiptJob) return;
+              if (user.receipt_preferences?.automatic) {
+                setReceiptJob({ file, ledger, accounts: visibleAccounts });
+              } else {
+                setModal({ kind: "entry", receipt: file });
+              }
             }}
           />
           {compactLayout && (
             <button
               type="button"
+              disabled={!!receiptJob}
               aria-label={msg("영수증 등록")}
               className={[
                 "mobile-fab",
@@ -1430,6 +1460,25 @@ export function Application({
             setPageNumber(1);
             setDay("");
           }}
+        />
+      )}
+      {receiptJob && (
+        <EntryDialog
+          {...dialogProps}
+          selectedLedger={receiptJob.ledger}
+          accounts={receiptJob.accounts}
+          receipt={receiptJob.file}
+          refresh={() => latestRefresh.current()}
+          background={
+            reviewing
+              ? undefined
+              : {
+                  hidden: !!(modal || toast || monthPicker || invite),
+                  review: () => setModal({ kind: "receipt-review" }),
+                }
+          }
+          close={reviewing ? closeLayer : () => setReceiptJob(undefined)}
+          onAutomaticSave={(id, label) => setRecentReceipt({ id, label })}
         />
       )}
       {modal?.kind === "entry" && (
@@ -1505,7 +1554,7 @@ export function Application({
           close={clearInvite}
         />
       )}
-      {recentReceipt && !modal && !toast && (
+      {recentReceipt && !modal && !toast && !monthPicker && !invite && (
         <div className="toast visible receipt-saved" role="status">
           <span>{msg("{0} 저장 완료", [recentReceipt.label])}</span>
           <button

@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.8.2 · 2026-12-23
+
+- Read the transaction or approval time from receipts and save hours and minutes when available.
+- Automatic receipt processing runs in the current tab while you navigate or use Quick entry. Open the notification to review results or errors.
+- Matched the sizes of the Add receipt and Quick entry buttons.
+
 ## 0.8.1 · 2026-12-23
 
 - Improved Korean receipt processing. Keep readable fields, see which details need input and retry using a higher resolution copy of the same photo.

@@ -10,6 +10,7 @@ export type ReceiptDraft = {
   amount: string;
   currency: string;
   date: string;
+  time: string;
   category: string;
   certain: boolean;
   duplicate: boolean;
@@ -454,7 +455,7 @@ export function ReceiptSettings({
                 {prefs.automatic && (
                   <p className="inline-warning">
                     {msg(
-                      "기본 결제 계좌에 바로 기록해요. 계좌를 사용할 수 없거나 중복·외화·불확실한 결과는 먼저 확인해요. 자동 저장 시 분류와 중복 확인은 항상 켜져요.",
+                      "창을 띄우지 않고 분석해요. 완료될 때까지 이 탭을 열어 두세요. 기본 계좌가 없거나 중복·외화·불확실한 결과는 알림에서 확인하세요. 자동 분류와 중복 확인은 항상 켜져요.",
                     )}
                   </p>
                 )}

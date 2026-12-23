@@ -3149,15 +3149,25 @@ body {
 .live-app .receipt-fab.stacked {
   transform: translateY(-60px);
 }
-.receipt-desktop {
-  white-space: nowrap;
-  gap: 6px;
-}
-.scope-controls-row > .receipt-desktop {
+.entry-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
   margin-left: auto;
 }
-.scope-controls-row > .receipt-desktop + .primary-button {
-  margin-left: 0;
+.entry-actions .receipt-desktop {
+  padding: 11px 16px;
+  border-radius: 9px;
+  gap: 8px;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 550;
+}
+.entry-actions .receipt-desktop svg, .receipt-progress svg {
+  width: 16px;
+  height: 16px;
+}
+.live-app .mobile-fab {
+  box-sizing: border-box;
 }
 .receipt-preview {
   display: grid;
@@ -3189,6 +3199,12 @@ body {
   width: max-content;
   max-width: calc(100% - 32px);
   overflow-wrap: anywhere;
+}
+.toast.receipt-progress {
+  pointer-events: none;
+}
+.receipt-progress button {
+  pointer-events: auto;
 }
 .receipt-saved button {
   padding: 6px;

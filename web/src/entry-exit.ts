@@ -8,7 +8,11 @@ export function canLeaveEntry() {
   return guards.at(-1)?.() ?? true;
 }
 
-export function useEntryExit(signature: string, busy: boolean) {
+export function useEntryExit(
+  signature: string,
+  busy: boolean,
+  background = false,
+) {
   const touched = useRef(false);
   const completed = useRef(false);
   const baseline = useRef(signature);
@@ -28,7 +32,7 @@ export function useEntryExit(signature: string, busy: boolean) {
       completed.current = true;
       return true;
     };
-    guards.push(guard);
+    if (!background) guards.push(guard);
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!completed.current && (state.current.dirty || state.current.busy)) {
         event.preventDefault();
@@ -37,10 +41,10 @@ export function useEntryExit(signature: string, busy: boolean) {
     };
     window.addEventListener("beforeunload", beforeUnload);
     return () => {
-      guards.splice(guards.indexOf(guard), 1);
+      if (!background) guards.splice(guards.indexOf(guard), 1);
       window.removeEventListener("beforeunload", beforeUnload);
     };
-  }, []);
+  }, [background]);
   return {
     touch: () => {
       touched.current = true;

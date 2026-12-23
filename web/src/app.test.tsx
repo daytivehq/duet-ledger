@@ -468,6 +468,7 @@ describe("영수증 AI", () => {
           title: "Market",
           amount: "42.50",
           date: "2025-01-01",
+          time: "12:19",
           category: "food",
           currency: "USD",
           certain,
@@ -564,6 +565,7 @@ describe("영수증 AI", () => {
     expect(await screen.findByDisplayValue("Market")).toBeTruthy();
     expect(screen.getByDisplayValue("42.50")).toBeTruthy();
     expect(screen.getByAltText("영수증 미리보기")).toBeTruthy();
+    expect(screen.getByDisplayValue("12:19")).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
   });
   it("기본 결제 계좌가 없으면 확인하고 사진 보관 해제 시 첨부하지 않는다", async () => {
@@ -598,6 +600,7 @@ describe("영수증 AI", () => {
           "/transactions",
           expect.objectContaining({
             amount: "4250",
+            time: "12:19",
             account_id: "a1",
             title: "Market",
           }),

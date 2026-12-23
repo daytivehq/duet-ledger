@@ -99,7 +99,7 @@ func TestServerEnglishCatalogCoversSystemMessages(t *testing.T) {
 			// These are OCR inputs and patterns, never displayed as UI messages.
 			if file == "receipt_ai.go" {
 				switch text {
-				case receiptPrompt, totalLine.String(), "원", "영수증", "포장":
+				case receiptPrompt, scheduleLabel.String(), paymentTimeLabel.String(), totalLine.String(), "원", "영수증", "포장":
 					return true
 				}
 			}
