@@ -652,9 +652,7 @@ body[data-theme="dark"] .book-two {
   .live-app main {
     padding-top: 16px;
   }
-  .live-app .app-footer {
-    padding-bottom: 95px;
-  }
+
   .heading-actions {
     align-self: flex-start;
   }
@@ -3216,4 +3214,30 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.period-toolbar > .primary-button {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .live-app main {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+  .live-app .page-heading:not(.heading-collapsed) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+  .page-heading:not(.heading-collapsed) > div:first-child {
+    display: contents;
+  }
+  .page-heading .heading-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .page-heading .page-subtitle {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    overflow-wrap: anywhere;
+  }
 }

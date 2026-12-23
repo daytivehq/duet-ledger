@@ -117,21 +117,28 @@ it("saves browser-specific layout choices and updates the mobile screen immediat
       .querySelector(".page-heading")
       ?.classList.contains("heading-collapsed"),
   ).toBe(true);
-  await actor.click(screen.getByLabelText("모바일 상단 빠른 입력 표시"));
+  const position = screen.getByLabelText("모바일 빠른 입력 버튼 위치");
+  expect(document.querySelector(".app-footer")).toBeNull();
+  expect(document.querySelector(".scope-tabs")).toBeNull();
+  expect(document.querySelector(".heading-actions button")).toBeNull();
+  await actor.selectOptions(position, "both");
+  expect(document.querySelector(".heading-actions button")).not.toBeNull();
+  expect(document.querySelector(".mobile-fab")).not.toBeNull();
+  await actor.selectOptions(position, "bottom");
   expect(document.querySelector(".heading-actions button")).toBeNull();
   await actor.selectOptions(
     screen.getByLabelText("모바일 하단 + 버튼 위치"),
     "left",
   );
   expect(document.querySelector(".mobile-fab-left")).not.toBeNull();
-  await actor.click(screen.getByLabelText("모바일 하단 + 버튼 표시"));
+  await actor.selectOptions(position, "top");
   expect(document.querySelector(".mobile-fab")).toBeNull();
   expect(
     JSON.parse(localStorage.getItem(`duet-ledger-display-${user.id}`)!),
   ).toEqual({
     showPageHeadings: false,
-    mobileTopEntry: false,
-    mobileFloatingEntry: false,
+    scopeTabs: "auto",
+    mobileEntry: "top",
     floatingSide: "left",
   });
 });
@@ -238,9 +245,7 @@ it("keeps account creation beside the ledger and profile controls when mobile ti
   expect(
     document.querySelector(".period-toolbar .header-right"),
   ).not.toBeNull();
-  expect(
-    document.querySelector(".scope-controls-row .scope-tabs"),
-  ).not.toBeNull();
+  expect(document.querySelector(".scope-controls-row .scope-tabs")).toBeNull();
   await actor.click(create);
   expect(await screen.findByRole("dialog")).toBeTruthy();
 });
@@ -280,13 +285,13 @@ it("places mobile account creation in the page heading when titles are visible",
 });
 
 it.each(["home", "ledger", "stats", "accounts"])(
-  "places the desktop action beside scope tabs on %s",
+  "keeps the desktop action beside the date controls without scope tabs on %s",
   async (page) => {
     history.replaceState({}, "", `/${page}`);
     const actor = userEvent.setup();
     render(<Application {...appProps()} />);
     const button = document.querySelector<HTMLButtonElement>(
-      ".scope-controls-row > .primary-button",
+      ".period-toolbar > .primary-button",
     )!;
     expect(button).not.toBeNull();
     expect(document.querySelector(".heading-actions button")).toBeNull();
@@ -453,5 +458,68 @@ it.each(["save", "review", "error"])(
         .mocked(api)
         .mock.calls.filter(([path]) => path.endsWith("/receipt-analysis")),
     ).toHaveLength(1);
+  },
+);
+
+it.each(["ledger", "account"])(
+  "shows scopes for a shared %s and clears hidden filters",
+  async (kind) => {
+    const fallback = vi.mocked(api).getMockImplementation()!;
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (kind === "ledger" && path === "/ledgers")
+        return [{ id: "l", kind: "shared", name: "family" }] as any;
+      if (kind === "account" && path === "/accounts")
+        return [
+          {
+            id: "a",
+            shared: true,
+            name: "bank",
+            balance: "0",
+            currency: "KRW",
+            scale: 0,
+            role: "owner",
+          },
+        ] as any;
+      return fallback(path, options);
+    });
+    const actor = userEvent.setup();
+    render(
+      <>
+        <Application {...appProps()} />
+        <DisplaySettings userId={user.id} />
+      </>,
+    );
+    await actor.click(await screen.findByRole("button", { name: "공유" }));
+    expect(
+      document.querySelector(".scope-controls-row > .primary-button"),
+    ).not.toBeNull();
+    const choice = screen.getByLabelText("조회 범위 버튼");
+    await actor.selectOptions(choice, "never");
+    expect(document.querySelector(".scope-tabs")).toBeNull();
+    await actor.selectOptions(choice, "always");
+    expect(
+      screen
+        .getByRole("button", { name: "모아 보기" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  },
+);
+it.each([
+  [true, false, "top"],
+  [true, true, "both"],
+  [false, true, "bottom"],
+  [false, false, "bottom"],
+])(
+  "migrates old mobile preferences %s and %s",
+  (mobileTopEntry, mobileFloatingEntry, expected) => {
+    localStorage.setItem(
+      "duet-ledger-display-" + user.id,
+      JSON.stringify({ mobileTopEntry, mobileFloatingEntry }),
+    );
+    render(<DisplaySettings userId={user.id} />);
+    expect(
+      (screen.getByLabelText("모바일 빠른 입력 버튼 위치") as HTMLSelectElement)
+        .value,
+    ).toBe(expected);
   },
 );

@@ -294,9 +294,7 @@
   "모든 거래": "All transactions",
   "모든 계좌": "All accounts",
   "모든 사용자에게 적용했어요.": "Applied to all users.",
-  "모바일 상단 빠른 입력 표시": "Show mobile top quick entry",
   "모바일 하단 + 버튼 위치": "Mobile floating + button position",
-  "모바일 하단 + 버튼 표시": "Show mobile floating + button",
   "모아 보기": "All",
   "목록 보기": "List view",
   "무엇을 공유할까요?": "What would you like to share?",
@@ -826,5 +824,13 @@
   "같은 사진 또는 상호·날짜·금액이 일치하는 지출이 있어요. 중복인지 확인해 주세요.": "An expense has the same photo or matches the merchant, date and amount. Check for a duplicate.",
   "{0} 저장 완료": "Saved {0}",
   "이 작업을 할 권한이 없어요.": "You do not have permission to do this.",
-  "실행 취소": "Undo"
+  "실행 취소": "Undo",
+  "조회 범위 버튼": "Scope buttons",
+  "공유 시 자동 표시": "When sharing",
+  "항상 표시": "Always show",
+  "항상 숨기기": "Always hide",
+  "모바일 빠른 입력 버튼 위치": "Mobile quick entry position",
+  "하단 버튼": "Bottom",
+  "상단 버튼": "Top",
+  "모두 표시": "Both"
 }

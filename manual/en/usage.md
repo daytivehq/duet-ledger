@@ -102,7 +102,7 @@ Choose Korean or English. Personal text size (90–150%), colors and brightness 
 
 **Account-wide preferences** groups language, time zone, display currency, default account, introduction cards and exchange rates. **Display settings for this browser** groups brightness, theme colors, layout, text size and background colors. Account-wide values apply on your other signed-in devices; browser display preferences are stored in this browser.
 
-In **Settings → Page layout**, choose whether to show page titles/descriptions and the mobile top quick-entry and floating `+` buttons. Choose left or right for the floating button. These preferences belong to this account in the current browser. The default font scale is 100%; existing custom scales are preserved.
+In **Settings → Page layout**, scope buttons appear by default when you share a ledger or account. Choose Always show or Always hide to override this in the combined view. Mobile quick entry defaults to the bottom and can also appear at the top or in both places. You can change the floating button side and toggle page headings. These preferences belong to this account in the current browser. The default font scale is 100%; existing custom scales are preserved.
 
 Select **Keep me signed in for 30 days** on the sign-in screen for a 30-day session. Otherwise, a browser-session cookie is used with a maximum server lifetime of seven days. Browser session restoration may restore the cookie after windows close. Sign-out, security changes and sign-out on all devices still apply. Password and two-factor changes preserve your selected persistence policy. Sessions carried over from 0.1.0 lack that choice; sign in again once to record it.
 

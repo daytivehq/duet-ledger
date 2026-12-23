@@ -587,9 +587,22 @@ export function Application({
       </section>
     );
   }
-  const actionInScope = !compactLayout && !ledger && !isSettings;
+  const showScope =
+    !ledger &&
+    (display.scopeTabs === "always" ||
+      (display.scopeTabs === "auto" &&
+        (ledgers.some((l) => l.kind === "shared") ||
+          accounts.some((a) => a.shared))));
+  useEffect(() => {
+    if (!showScope && scope !== "all") scopeChange("all");
+  }, [showScope, scope]);
+  const actionInScope = !compactLayout && showScope && !isSettings;
+  const actionInPeriod = !compactLayout && !showScope && !isSettings;
+  const floatingEntry = compactLayout && display.mobileEntry !== "top";
   const actionInMobileToolbar =
-    compactLayout && page === "accounts" && !display.showPageHeadings;
+    compactLayout &&
+    page === "accounts" &&
+    (!display.showPageHeadings || display.mobileEntry !== "bottom");
   const quickEntry = (
     <button className="primary-button" onClick={() => openEntry()}>
       <Icon name="plus" />
@@ -606,7 +619,8 @@ export function Application({
         {msg("계좌 만들기")}
       </button>
     ) : isSettings ||
-      (compactLayout && !display.mobileTopEntry) ? null : showReceipt &&
+      (compactLayout &&
+        display.mobileEntry === "bottom") ? null : showReceipt &&
       !compactLayout ? (
       <div className="entry-actions">
         <button
@@ -696,6 +710,14 @@ export function Application({
       </div>
     </div>
   );
+  const headingAction =
+    actionInScope || actionInPeriod
+      ? null
+      : actionInMobileToolbar
+        ? display.mobileEntry === "bottom"
+          ? null
+          : quickEntry
+        : primaryAction;
   return (
     <div className="app-frame live-app">
       <div className="app-layout">
@@ -820,7 +842,7 @@ export function Application({
               </div>
             )}
             <div
-              className={`page-heading ${display.showPageHeadings ? "" : "heading-collapsed"} ${!display.showPageHeadings && (isSettings || actionInScope || actionInMobileToolbar || (compactLayout && !display.mobileTopEntry)) ? "visually-hidden" : ""}`}
+              className={`page-heading ${display.showPageHeadings ? "" : "heading-collapsed"} ${!display.showPageHeadings && !headingAction ? "visually-hidden" : ""}`}
             >
               <div
                 className={
@@ -836,14 +858,14 @@ export function Application({
                 <h1>{headingTitles[page][0]}</h1>
                 <p className="page-subtitle">{headingTitles[page][1]}</p>
               </div>
-              <div className="heading-actions">
-                {!actionInScope && !actionInMobileToolbar && primaryAction}
-              </div>
+              {headingAction && (
+                <div className="heading-actions">{headingAction}</div>
+              )}
             </div>
             {!isSettings && (
               <div className="view-toolbar">
-                <div className="scope-controls-row">
-                  {!ledger && (
+                {showScope && (
+                  <div className="scope-controls-row">
                     <div
                       className="scope-tabs"
                       role="group"
@@ -864,9 +886,9 @@ export function Application({
                         </button>
                       ))}
                     </div>
-                  )}
-                  {actionInScope && primaryAction}
-                </div>
+                    {actionInScope && primaryAction}
+                  </div>
+                )}
                 <div className="date-currency-toolbar period-toolbar">
                   {actionInMobileToolbar && primaryAction}
                   {page !== "accounts" && (
@@ -947,6 +969,7 @@ export function Application({
                       </div>
                     </>
                   )}
+                  {actionInPeriod && primaryAction}
                 </div>
               </div>
             )}
@@ -1363,12 +1386,14 @@ export function Application({
               />
             )}
           </main>
-          <footer className="app-footer">
-            <span>{msg("기록이 쌓이면, 일상이 보이니까.")}</span>
-            <span>
-              Duet Ledger <span className="footer-dot">·</span> 0.8.2
-            </span>
-          </footer>
+          {(!compactLayout || isSettings) && (
+            <footer className="app-footer">
+              <span>{msg("기록이 쌓이면, 일상이 보이니까.")}</span>
+              <span>
+                Duet Ledger <span className="footer-dot">·</span> 0.8.3
+              </span>
+            </footer>
+          )}
         </div>
       </div>
       <nav className="mobile-nav">
@@ -1425,7 +1450,7 @@ export function Application({
               className={[
                 "mobile-fab",
                 "receipt-fab",
-                display.mobileFloatingEntry ? "stacked" : "",
+                floatingEntry ? "stacked" : "",
                 display.floatingSide === "left" ? "mobile-fab-left" : "",
               ].join(" ")}
               onClick={openReceipt}
@@ -1435,7 +1460,7 @@ export function Application({
           )}
         </>
       )}
-      {!isSettings && display.mobileFloatingEntry && (
+      {!isSettings && floatingEntry && (
         <button
           className={`mobile-fab ${display.floatingSide === "left" ? "mobile-fab-left" : ""}`}
           onClick={() => openEntry()}

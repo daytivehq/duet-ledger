@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.8.3 · 2026-12-23
+
+- Scope buttons now appear by default when you have a shared ledger or account. Override this in Settings → Page layout.
+- Mobile Quick entry defaults to the bottom + button. You can also choose the top or both positions. Page descriptions use the full width and the main mobile pages hide the footer.
+- Android connection settings now show both the app and server versions.
+
 ## 0.8.2 · 2026-12-23
 
 - Read the transaction or approval time from receipts and save hours and minutes when available.

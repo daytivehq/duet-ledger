@@ -23,6 +23,10 @@
     <string name="webview_update">Update Android System WebView to save files in the app.</string>
     <string name="download_update">Update the Duet Ledger server to save files in the app.</string>
     <string name="external_unavailable">No app can open this link.</string>
+    <string name="server_version">Connected server version %1$s</string>
+    <string name="no_server">Not connected</string>
+    <string name="checking_version">Checking…</string>
+    <string name="version_unavailable">Unavailable</string>
     <string name="app_version">App version %1$s</string>
     <string name="photo_error">Could not process this photo. Select another image or save it as JPEG or PNG and try again.</string>
 </resources>

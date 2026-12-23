@@ -19,7 +19,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const Version = "0.8.2"
+const Version = "0.8.3"
 
 type Config struct {
 	DataDir, PublicURL string

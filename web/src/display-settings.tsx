@@ -4,14 +4,14 @@ import { msg } from "./i18n";
 export type DisplayPreferences = {
   showPageHeadings: boolean;
   receiptButton?: boolean;
-  mobileTopEntry: boolean;
-  mobileFloatingEntry: boolean;
+  scopeTabs: "auto" | "always" | "never";
+  mobileEntry: "bottom" | "top" | "both";
   floatingSide: "left" | "right";
 };
 const defaults: DisplayPreferences = {
   showPageHeadings: true,
-  mobileTopEntry: true,
-  mobileFloatingEntry: true,
+  scopeTabs: "auto",
+  mobileEntry: "bottom",
   floatingSide: "right",
 };
 const key = (id: string) => `duet-ledger-display-${id}`;
@@ -21,8 +21,20 @@ function load(id: string): DisplayPreferences {
     return {
       showPageHeadings: value.showPageHeadings !== false,
       receiptButton: value.receiptButton,
-      mobileTopEntry: value.mobileTopEntry !== false,
-      mobileFloatingEntry: value.mobileFloatingEntry !== false,
+      scopeTabs:
+        value.scopeTabs === "always" || value.scopeTabs === "never"
+          ? value.scopeTabs
+          : "auto",
+      mobileEntry:
+        value.mobileEntry === "top" ||
+        value.mobileEntry === "both" ||
+        value.mobileEntry === "bottom"
+          ? value.mobileEntry
+          : value.mobileTopEntry === true
+            ? value.mobileFloatingEntry === false
+              ? "top"
+              : "both"
+            : "bottom",
       floatingSide: value.floatingSide === "left" ? "left" : "right",
     };
   } catch {
@@ -91,22 +103,51 @@ export function DisplaySettings({
             {msg("이 계정의 현재 브라우저에 적용해요.")}
           </p>
         )}
-        {(
-          [
-            ["showPageHeadings", msg("페이지 타이틀·설명 표시")],
-            ["mobileTopEntry", msg("모바일 상단 빠른 입력 표시")],
-            ["mobileFloatingEntry", msg("모바일 하단 + 버튼 표시")],
-          ] as const
-        ).map(([field, title]) => (
-          <label className="setting-row" key={field}>
-            <span>{title}</span>
-            <input
-              type="checkbox"
-              checked={value[field]}
-              onChange={(e) => update({ ...value, [field]: e.target.checked })}
-            />
-          </label>
-        ))}
+        <label className="setting-row">
+          <span>{msg("페이지 타이틀·설명 표시")}</span>
+          <input
+            type="checkbox"
+            checked={value.showPageHeadings}
+            onChange={(e) =>
+              update({ ...value, showPageHeadings: e.target.checked })
+            }
+          />
+        </label>
+        <label className="setting-row">
+          <span>{msg("조회 범위 버튼")}</span>
+          <select
+            className="field-select display-side"
+            value={value.scopeTabs}
+            onChange={(e) =>
+              update({
+                ...value,
+                scopeTabs: e.target.value as DisplayPreferences["scopeTabs"],
+              })
+            }
+          >
+            <option value="auto">{msg("공유 시 자동 표시")}</option>
+            <option value="always">{msg("항상 표시")}</option>
+            <option value="never">{msg("항상 숨기기")}</option>
+          </select>
+        </label>
+        <label className="setting-row">
+          <span>{msg("모바일 빠른 입력 버튼 위치")}</span>
+          <select
+            className="field-select display-side"
+            value={value.mobileEntry}
+            onChange={(e) =>
+              update({
+                ...value,
+                mobileEntry: e.target
+                  .value as DisplayPreferences["mobileEntry"],
+              })
+            }
+          >
+            <option value="bottom">{msg("하단 버튼")}</option>
+            <option value="top">{msg("상단 버튼")}</option>
+            <option value="both">{msg("모두 표시")}</option>
+          </select>
+        </label>
         {receiptEnabled && (
           <label className="setting-row">
             <span>{msg("영수증 등록 버튼 표시")}</span>
@@ -119,26 +160,29 @@ export function DisplaySettings({
             />
           </label>
         )}
-        <label className="setting-row">
-          <span>
-            {receiptEnabled
-              ? msg("모바일 하단 버튼 위치")
-              : msg("모바일 하단 + 버튼 위치")}
-          </span>
-          <select
-            className="field-select display-side"
-            value={value.floatingSide}
-            onChange={(e) =>
-              update({
-                ...value,
-                floatingSide: e.target.value as "left" | "right",
-              })
-            }
-          >
-            <option value="right">{msg("오른쪽")}</option>
-            <option value="left">{msg("왼쪽")}</option>
-          </select>
-        </label>
+        {(value.mobileEntry !== "top" ||
+          (receiptEnabled && value.receiptButton !== false)) && (
+          <label className="setting-row">
+            <span>
+              {receiptEnabled
+                ? msg("모바일 하단 버튼 위치")
+                : msg("모바일 하단 + 버튼 위치")}
+            </span>
+            <select
+              className="field-select display-side"
+              value={value.floatingSide}
+              onChange={(e) =>
+                update({
+                  ...value,
+                  floatingSide: e.target.value as "left" | "right",
+                })
+              }
+            >
+              <option value="right">{msg("오른쪽")}</option>
+              <option value="left">{msg("왼쪽")}</option>
+            </select>
+          </label>
+        )}
         {error && (
           <p className="error-message" role="alert">
             {error}

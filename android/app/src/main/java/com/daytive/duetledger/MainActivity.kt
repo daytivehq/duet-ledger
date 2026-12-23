@@ -1,5 +1,8 @@
 package com.daytive.duetledger
 
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -262,6 +265,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun serverVersion(address: ServerAddress): String? = runCatching {
+        val connection = URL(address.origin + "/api/status").openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 4000
+            connection.readTimeout = 4000
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            if (connection.responseCode != 200) return null
+            val body = connection.inputStream.bufferedReader().use { reader ->
+                buildString {
+                    while (length < 4096) {
+                        val ch = reader.read()
+                        if (ch < 0) break
+                        append(ch.toChar())
+                    }
+                }
+            }
+            JSONObject(body).getString("version").takeIf {
+                it.matches(Regex("[0-9]+[.][0-9]+[.][0-9]+[a-zA-Z0-9.+_-]*"))
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrNull()
+
     private fun showConnection() {
         settingsOpen = true
         val column = createPanel(R.string.connect_title, R.string.connect_message)
@@ -280,6 +308,25 @@ class MainActivity : ComponentActivity() {
             setTextColor(getColor(R.color.muted))
             textSize = 13f
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        val versionLabel = TextView(this).apply {
+            setTextColor(getColor(R.color.muted))
+            textSize = 13f
+            text = getString(R.string.server_version, getString(
+                if (server == null) R.string.no_server else R.string.checking_version
+            ))
+        }
+        column.addView(versionLabel)
+        server?.let { configured ->
+            Thread {
+                val version = serverVersion(configured)
+                runOnUiThread {
+                    if (versionLabel.isAttachedToWindow && server == configured) {
+                        versionLabel.text = getString(R.string.server_version,
+                            version ?: getString(R.string.version_unavailable))
+                    }
+                }
+            }.start()
+        }
         fun connect() {
             val address = ServerAddress.parse(field.text.toString(), BuildConfig.DEBUG)
             if (address == null) {
