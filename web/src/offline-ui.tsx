@@ -215,71 +215,75 @@ export function OfflineSettings({ userId }: { userId: string }) {
             onChange={(e) => void save({ ...value, enabled: e.target.checked })}
           />
         </div>
-        <div className="setting-row">
-          <label htmlFor="offline-days">{msg("최근 내역 자동 저장")}</label>
-          <select
-            id="offline-days"
-            className="field-select offline-days"
-            value={value.days}
-            disabled={busy || !value.enabled}
-            onChange={(e) =>
-              void save({
-                ...value,
-                days: Number(e.target.value) as 7 | 30 | 90,
-              })
-            }
-          >
-            <option value="7">{msg("최근 7일")}</option>
-            <option value="30">{msg("최근 30일")}</option>
-            <option value="90">{msg("최근 90일")}</option>
-          </select>
-        </div>
-        <p className="setting-explainer">
-          {msg(
-            "조회한 과거 내역은 마지막 조회일부터 30일간 보관해요. 직접 보관한 내역과 전송 대기 기록은 자동 삭제하지 않아요.",
-          )}
-        </p>
-        <p className="setting-explainer">
-          {msg(
-            "영수증 사진은 조회용으로 자동 저장하지 않아요. 대기 기록에 첨부한 사진은 전송할 때까지 보관해요.",
-          )}
-        </p>
         <ErrorText error={error} />
-        <div className="backup-actions">
-          <button
-            className="secondary-button"
-            disabled={busy}
-            onClick={() =>
-              pendingEntries()
-                .then(exportPending)
-                .catch((e) => setError(e.message))
-            }
-          >
-            {msg("대기 기록 내보내기")}
-          </button>
-          <button
-            className="secondary-button"
-            disabled={busy}
-            onClick={() => {
-              if (
-                !confirm(
-                  msg(
-                    "이 기기에 저장된 조회 자료를 지울까요? 전송 대기 기록과 서버 자료는 유지해요.",
-                  ),
-                )
-              )
-                return;
-              clearCached().catch((e) => setError(e.message));
-            }}
-          >
-            {msg("조회 자료 지우기")}
-          </button>
-        </div>
-        <p className="setting-explainer">
-          {msg(
-            "서버 백업에는 기기의 전송 대기 기록이 포함되지 않아요. 앱을 닫은 뒤 다시 여는 오프라인 사용에는 HTTPS가 필요해요.",
-          )}
-        </p>
+        {value.enabled && (
+          <>
+            <div className="setting-row">
+              <label htmlFor="offline-days">{msg("최근 내역 자동 저장")}</label>
+              <select
+                id="offline-days"
+                className="field-select offline-days"
+                value={value.days}
+                disabled={busy}
+                onChange={(e) =>
+                  void save({
+                    ...value,
+                    days: Number(e.target.value) as 7 | 30 | 90,
+                  })
+                }
+              >
+                <option value="7">{msg("최근 7일")}</option>
+                <option value="30">{msg("최근 30일")}</option>
+                <option value="90">{msg("최근 90일")}</option>
+              </select>
+            </div>
+            <p className="setting-explainer">
+              {msg(
+                "조회한 과거 내역은 마지막 조회일부터 30일간 보관해요. 직접 보관한 내역과 전송 대기 기록은 자동 삭제하지 않아요.",
+              )}
+            </p>
+            <p className="setting-explainer">
+              {msg(
+                "영수증 사진은 조회용으로 자동 저장하지 않아요. 대기 기록에 첨부한 사진은 전송할 때까지 보관해요.",
+              )}
+            </p>
+            <div className="backup-actions">
+              <button
+                className="secondary-button"
+                disabled={busy}
+                onClick={() =>
+                  pendingEntries()
+                    .then(exportPending)
+                    .catch((e) => setError(e.message))
+                }
+              >
+                {msg("대기 기록 내보내기")}
+              </button>
+              <button
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    !confirm(
+                      msg(
+                        "이 기기에 저장된 조회 자료를 지울까요? 전송 대기 기록과 서버 자료는 유지해요.",
+                      ),
+                    )
+                  )
+                    return;
+                  clearCached().catch((e) => setError(e.message));
+                }}
+              >
+                {msg("조회 자료 지우기")}
+              </button>
+            </div>
+            <p className="setting-explainer">
+              {msg(
+                "서버 백업에는 기기의 전송 대기 기록이 포함되지 않아요. 앱을 닫은 뒤 다시 여는 오프라인 사용에는 HTTPS가 필요해요.",
+              )}
+            </p>
+          </>
+        )}
       </div>
     </section>
   );

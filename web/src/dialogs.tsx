@@ -1,3 +1,4 @@
+import { ReceiptImage } from "./receipt-photo";
 import { ReceiptPreview, type ReceiptDraft } from "./receipt-ai";
 import { saveOfflineEntry, isPinned, pinTransaction } from "./offline";
 import { copyText } from "./clipboard";
@@ -41,6 +42,7 @@ export type DialogProps = {
   refresh: () => Promise<void>;
   close: () => void;
   notify: (text: string) => void;
+  openPhoto?: (src: string) => void;
   categoryVersion?: number;
   manageCategories?: (ledgerId?: string) => void;
 };
@@ -642,6 +644,7 @@ export function EntryDialog(
           <>
             <ReceiptPreview
               photo={file}
+              openPhoto={p.openPhoto}
               analyzing={analyzing || !started.current}
               busy={task.busy || !!savedId || !started.current}
               keep={keep}
@@ -955,16 +958,11 @@ export function EntryDialog(
                       : ""
                   }
                 >
-                  <a
-                    href={`/api/receipts/${ref.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <img
-                      src={`/api/receipts/${ref.id}`}
-                      alt={msg("첨부 영수증")}
-                    />
-                  </a>
+                  <ReceiptImage
+                    src={`/api/receipts/${ref.id}`}
+                    alt={msg("첨부 영수증")}
+                    openPhoto={p.openPhoto}
+                  />
                   <button
                     type="button"
                     className="text-link"
@@ -1835,16 +1833,11 @@ export function DetailDialog(
               <div className="receipt-gallery">
                 {l.receipts.map((ref) => (
                   <div key={ref.id}>
-                    <a
-                      href={`/api/receipts/${ref.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <img
-                        src={`/api/receipts/${ref.id}`}
-                        alt={msg("첨부 영수증")}
-                      />
-                    </a>
+                    <ReceiptImage
+                      src={`/api/receipts/${ref.id}`}
+                      alt={msg("첨부 영수증")}
+                      openPhoto={p.openPhoto}
+                    />
                     <button
                       className="text-link"
                       onClick={() =>

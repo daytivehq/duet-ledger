@@ -1,4 +1,5 @@
 import { androidApp, openAndroidSettings } from "./downloads";
+import { ReceiptViewer } from "./receipt-photo";
 import { ConnectionStatus } from "./offline-ui";
 import { isWritableAccount } from "./accounts";
 import { useTask } from "./use-task";
@@ -172,6 +173,7 @@ export function Application({
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [categoryLedger, setCategoryLedger] = useState<string | undefined>();
   const [categoryPopup, setCategoryPopup] = useState(false);
+  const [photo, setPhoto] = useState<string>();
   const [categoryVersion, setCategoryVersion] = useState(0);
   const [accent, setAccent] = useState(
     () => localStorage.getItem(`duet-ledger-accent-${user.id}`) || "green",
@@ -211,6 +213,7 @@ export function Application({
       }
       setPage(next);
       setUserMenu(false);
+      if (depth < 2) setPhoto(undefined);
       if (depth < 2 && state.categoryPopup) {
         setCategoryPopup(false);
         setCategoryVersion((v) => v + 1);
@@ -233,18 +236,21 @@ export function Application({
     };
   }, [user.id, user.admin]);
   useEffect(() => {
-    const depth = categoryPopup ? 2 : modal || monthPicker || invite ? 1 : 0;
+    const depth =
+      categoryPopup || photo ? 2 : modal || monthPicker || invite ? 1 : 0;
     const current = Number(history.state?.overlay) || 0;
     if (depth > current)
       history.pushState({ duet: true, overlay: depth }, "", pageURL(page));
     else if (depth < current) history.go(depth - current);
-  }, [modal, monthPicker, categoryPopup, invite, page]);
+  }, [modal, monthPicker, categoryPopup, photo, invite, page]);
   function closeLayer() {
     if (Number(history.state?.overlay) > 0) {
       history.back();
       return;
     }
-    if (categoryPopup) {
+    if (photo) {
+      setPhoto(undefined);
+    } else if (categoryPopup) {
       setCategoryPopup(false);
       setCategoryVersion((v) => v + 1);
     } else {
@@ -448,6 +454,10 @@ export function Application({
     ledgers,
     refresh,
     close: closeLayer,
+    openPhoto:
+      androidApp || navigator.userAgent.includes("DuetLedgerAndroid/")
+        ? setPhoto
+        : undefined,
     notify: setToast,
     categoryVersion,
     manageCategories: (id) => {
@@ -1390,7 +1400,7 @@ export function Application({
             <footer className="app-footer">
               <span>{msg("기록이 쌓이면, 일상이 보이니까.")}</span>
               <span>
-                Duet Ledger <span className="footer-dot">·</span> 0.8.3
+                Duet Ledger <span className="footer-dot">·</span> 0.8.4
               </span>
             </footer>
           )}
@@ -1547,6 +1557,7 @@ export function Application({
           edit={() => setModal({ kind: "entry", tx: modal.tx })}
         />
       )}
+      {photo && <ReceiptViewer src={photo} close={closeLayer} />}
       {categoryPopup && (
         <CategoriesDialog
           {...dialogProps}

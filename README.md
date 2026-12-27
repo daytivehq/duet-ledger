@@ -12,7 +12,7 @@
 
 **이미 서버 주소를 받았다면** 브라우저에서 그 주소를 열고 로그인하세요. 계정이 없다면 서버 운영자에게 가입 방법을 물어보세요. 로그인 후 [첫 지출 기록하기](manual/ko/usage.md#첫-지출-기록하기)부터 따라 하면 됩니다.
 
-**직접 서버를 설치한다면** Docker와 Compose가 필요합니다. 최신 안정 버전은 [v0.8.3](https://github.com/daytivehq/duet-ledger/releases/tag/v0.8.3)입니다. [설치 안내](manual/ko/installation.md)에 따라 서버를 시작하고, [기존 서버 업데이트](manual/ko/operations.md#업데이트)는 백업 후 진행하세요.
+**직접 서버를 설치한다면** Docker와 Compose가 필요합니다. 최신 안정 버전은 [v0.8.4](https://github.com/daytivehq/duet-ledger/releases/tag/v0.8.4)입니다. [설치 안내](manual/ko/installation.md)에 따라 서버를 시작하고, [기존 서버 업데이트](manual/ko/operations.md#업데이트)는 백업 후 진행하세요.
 
 ## 매뉴얼
 

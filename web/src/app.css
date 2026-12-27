@@ -511,6 +511,12 @@
   border-radius: 9px;
   border: 1px solid var(--line);
 }
+.receipt-thumbnail {
+  display: block;
+  padding: 0;
+  line-height: 0;
+  cursor: zoom-in;
+}
 .receipt-gallery .text-link {
   justify-content: center;
 }
@@ -3216,7 +3222,47 @@ body {
   gap: 12px;
 }
 
-.period-toolbar > .primary-button {
+.real-dialog.receipt-viewer[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: var(--dialog-height, 100dvh);
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.real-dialog.receipt-viewer .dialog-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.receipt-zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: zoom-in;
+}
+.receipt-zoom img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.receipt-zoom.enlarged {
+  width: 200%;
+  height: auto;
+  cursor: zoom-out;
+}
+.receipt-zoom.enlarged img {
+  height: auto;
+}
+
+.period-toolbar > .primary-button:not(.mobile-account-create) {
   margin-left: auto;
 }
 @media (max-width: 760px) {

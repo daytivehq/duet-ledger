@@ -166,11 +166,52 @@ it("빠른 입력 시간은 필수이며 PC에서는 직접 입력한다", async
     ),
   );
 });
+it("Android 사진은 새 창 없이 확대하고 뒤로가면 원래 기록을 유지한다", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue("DuetLedgerAndroid/0.8.3");
+  const actor = userEvent.setup();
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === "/accounts") return [account] as any;
+    if (path === "/ledgers") return [ledger] as any;
+    if (path === "/me") return user as any;
+    return {
+      items: [tx],
+      count: 1,
+      page: 1,
+      page_size: 50,
+      totals: [],
+      categories: [],
+      daily: [],
+    } as any;
+  });
+  render(
+    <Application
+      user={user}
+      setUser={vi.fn()}
+      invite=""
+      clearInvite={vi.fn()}
+      joined={false}
+    />,
+  );
+  await actor.click(await screen.findByText("점심"));
+  await actor.click(screen.getByRole("button", { name: "첨부 영수증" }));
+  const img = document.querySelector<HTMLImageElement>(".receipt-viewer img")!;
+  expect(img.getAttribute("src")).toBe("/api/receipts/photo");
+  expect(history.state.overlay).toBe(2);
+  await actor.click(screen.getByRole("button", { name: "사진 확대" }));
+  expect(screen.getByRole("button", { name: "화면에 맞추기" })).toBeTruthy();
+  history.back();
+  await waitFor(() => expect(document.querySelector(".receipt-viewer")).toBeNull());
+  expect(screen.getByText("기록 자세히 보기")).toBeTruthy();
+  expect(history.state.overlay).toBe(1);
+  history.back();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 it("상세 사진은 보기·다운로드만 제공하고 수정에서 해제를 예약한다", async () => {
   const actor = userEvent.setup();
   const p = props();
   const v = render(<DetailDialog {...p} transaction={tx} edit={vi.fn()} />);
-  expect(screen.getByAltText("첨부 영수증")).toBeTruthy();
+  expect(screen.getByAltText("첨부 영수증").closest("a")?.target).toBe("_blank");
   expect(screen.getByRole("button", { name: "사진 다운로드" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "첨부 해제" })).toBeNull();
   expect(document.querySelector('input[type="file"]')).toBeNull();

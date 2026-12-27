@@ -1,3 +1,4 @@
+import { ReceiptImage } from "./receipt-photo";
 import { useState, useEffect } from "react";
 import { isWritableAccount } from "./accounts";
 import { api, post, type Account } from "./api";
@@ -493,6 +494,7 @@ export function ReceiptSettings({
 
 export function ReceiptPreview({
   photo,
+  openPhoto,
   analyzing,
   notice,
   retake,
@@ -501,6 +503,7 @@ export function ReceiptPreview({
   keep,
 }: {
   photo: File;
+  openPhoto?: (src: string) => void;
   analyzing: boolean;
   notice: string;
   retake: (f: File) => void;
@@ -517,9 +520,11 @@ export function ReceiptPreview({
   return (
     <div className="receipt-preview">
       {src && (
-        <a href={src} target="_blank" rel="noopener noreferrer">
-          <img alt={msg("영수증 미리보기")} src={src} />
-        </a>
+        <ReceiptImage
+          src={src}
+          alt={msg("영수증 미리보기")}
+          openPhoto={openPhoto}
+        />
       )}
       <div>
         <button

@@ -12,7 +12,7 @@ Duet Ledger is a personal and family budgeting app you run on your own server. R
 
 **If someone gave you a server address**, open it in your browser and sign in. Ask the server operator how to join if you need an account. Once signed in, [record your first expense](manual/en/usage.md#record-your-first-expense).
 
-**If you want to run a server**, you need Docker and Compose. The current stable version is [v0.8.3](https://github.com/daytivehq/duet-ledger/releases/tag/v0.8.3). Follow the [installation guide](manual/en/installation.md) or back up and [update an existing installation](manual/en/operations.md#updating).
+**If you want to run a server**, you need Docker and Compose. The current stable version is [v0.8.4](https://github.com/daytivehq/duet-ledger/releases/tag/v0.8.4). Follow the [installation guide](manual/en/installation.md) or back up and [update an existing installation](manual/en/operations.md#updating).
 
 ## Manuals
 

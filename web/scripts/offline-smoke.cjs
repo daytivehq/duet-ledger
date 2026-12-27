@@ -141,6 +141,21 @@ const os = require("node:os"),
       "7",
     );
     await page.getByLabel("최근 내역 자동 저장").selectOption("30");
+    const enabled = page.getByLabel("오프라인 사용", { exact: true });
+    await enabled.click();
+    await page.locator("#offline-days").waitFor({ state: "detached" });
+    assert.equal(
+      await page.locator('[data-settings-scope="offline"] button').count(),
+      0,
+    );
+    await page.reload();
+    await enabled.waitFor();
+    assert.equal(await enabled.isChecked(), false);
+    assert.equal(await page.locator("#offline-days").count(), 0);
+    await enabled.click();
+    await page.locator("#offline-days").waitFor();
+    assert.equal(await page.locator("#offline-days").inputValue(), "30");
+    step("disabled offline settings stay collapsed and retain the saved range");
     await page.goto(url + "/ledger");
     async function chooseOld() {
       await page

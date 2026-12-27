@@ -3,7 +3,7 @@ name: duet-ledger
 services:
   duet-ledger:
     container_name: duet-ledger
-    image: ${DUET_LEDGER_IMAGE:-ghcr.io/daytivehq/duet-ledger:0.8.3}
+    image: ${DUET_LEDGER_IMAGE:-ghcr.io/daytivehq/duet-ledger:0.8.4}
     restart: unless-stopped
     # Local access by default. Set DUET_LEDGER_BIND in .env for LAN access.
     ports:

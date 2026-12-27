@@ -31,6 +31,7 @@ Open **Quick entry**, select Expense, Income or Transfer, and enter the amount, 
 - Income and expenses have separate categories. Ledger owners manage names, order and deletion in **Settings → Manage categories**.
 - Transfers currently require accounts in the same currency. They are excluded from income and expense totals. Switch to All ledgers for transfers across ledgers.
 - Receipts support JPG/PNG up to 5MB and 16 megapixels. Convert HEIC first.
+- In the Android app, tap a receipt photo to open it in the app. Tap again to zoom in or fit it to the screen. Press Back to close the photo and keep your edits.
 - View and download photos in transaction details. Remove attachments in the edit dialog and save the change. **Removing an attachment has no separate restore action.** Restoring a trashed transaction is different.
 - Restore deleted transactions in **Settings → Transaction trash**. Archiving an account keeps records and prevents new entries. Deleting an account moves it to the trash and stops shared access.
 

@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## 0.8.4 · 2026-12-28
+
+- Fixed a black screen when opening receipt photos in the Android app. Tap to zoom in or fit the photo to the screen. Press Back to return without losing edits.
+- Aligned the mobile account creation button with the left edge of the account cards.
+- The web and Android apps now hide offline options when offline use is disabled. Re-enable it to see your previous settings.
+
 ## 0.8.3 · 2026-12-23
 
 - Scope buttons now appear by default when you have a shared ledger or account. Override this in Settings → Page layout.
